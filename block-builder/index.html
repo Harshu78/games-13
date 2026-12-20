@@ -67,6 +67,8 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;
 .row{display:flex;align-items:center;gap:9px;width:100%;text-align:left;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:11px;padding:8px 10px;margin:0 0 6px;font-weight:750;font-size:14px;cursor:pointer}
 .row .ic{font-size:23px}.row small{display:block;opacity:.8;font-weight:600}
 .row:disabled{opacity:.42;cursor:default}
+.row>span{min-width:0}
+.moveBtn{flex:0 0 auto;max-width:96px;min-height:40px;border:2px solid rgba(255,210,63,.7);background:rgba(255,210,63,.18);color:#fff;border-radius:9px;padding:5px 7px;font-weight:900;font-size:12px;line-height:1.15;cursor:pointer}
 .row .right{margin-left:auto;font-weight:900}
 .closeBtn{float:right;width:44px;height:44px;border-radius:10px;border:2px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;font-size:17px;font-weight:900}
 @media (orientation:landscape){.rotateLine{display:none}}
@@ -110,7 +112,7 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;
 <div id="topBtns"><button class="iconBtn" id="btnBag" aria-label="Bag and Craft" title="Bag and Craft">🎒<small>Bag</small></button><button class="iconBtn" id="btnSound" aria-label="Music and sound on or off" title="Music and sound">🔊<small>Sound</small></button><button class="iconBtn" id="btnCam" aria-label="Camera third or first person" title="Camera: third / first person">📷<small>Camera</small></button><button class="iconBtn" id="reset" aria-label="Reset world" title="Reset World">↺<small>Reset</small></button></div>
 <div id="sheet"></div>
 <div id="overlay"><div class="card">
-<h1>🧱 Block Builder</h1> <span style="font-size:13px;opacity:.85;font-weight:800">v2.0.1</span>
+<h1>🧱 Block Builder</h1> <span style="font-size:13px;opacity:.85;font-weight:800">v2.0.2</span>
 <p>Build, explore and survive in a little block world!<br>Village, forest, snow hill, desert, river and caves.</p>
 <div class="choiceRow">
 <button class="choice" id="modeSurvival">🌿 Survival<small>Hunger, tools, quests</small></button>
@@ -1253,14 +1255,16 @@ function surfaceY(x,z){ /* dry walkable surface, ignoring leaves/torches */
    if(t&&T[t].solid&&t!==6&&t!==24&&t!==4)return y+1;}
  return 1;
 }
-function raycast(ox,oy,oz,dx,dy,dz,maxDist){
+const isPlantCell=t=>t===18||t===19||t===25; /* non-solid: berry bush, wheat, lantern */
+function raycast(ox,oy,oz,dx,dy,dz,maxDist,skipPlants){
  let x=Math.floor(ox),y=Math.floor(oy),z=Math.floor(oz);
  const sx=dx>0?1:-1,sy=dy>0?1:-1,sz=dz>0?1:-1;
  const tdx=Math.abs(1/(dx||1e-9)),tdy=Math.abs(1/(dy||1e-9)),tdz=Math.abs(1/(dz||1e-9));
  let tmx=(dx>0?(x+1-ox):(ox-x))*tdx,tmy=(dy>0?(y+1-oy):(oy-y))*tdy,tmz=(dz>0?(z+1-oz):(oz-z))*tdz;
  let nx=0,ny=0,nz=0,t=0;
  for(let i=0;i<80;i++){
-   if(getB(x,y,z)&&t>0)return{x,y,z,nx,ny,nz,dist:t};
+   const bt=getB(x,y,z);
+   if(bt&&t>0&&!(skipPlants&&isPlantCell(bt)))return{x,y,z,nx,ny,nz,dist:t};
    if(tmx<tmy&&tmx<tmz){x+=sx;t=tmx;tmx+=tdx;nx=-sx;ny=0;nz=0;}
    else if(tmy<tmz){y+=sy;t=tmy;tmy+=tdy;nx=0;ny=-sy;nz=0;}
    else{z+=sz;t=tmz;tmz+=tdz;nx=0;ny=0;nz=-sz;}
@@ -1269,12 +1273,12 @@ function raycast(ox,oy,oz,dx,dy,dz,maxDist){
  return null;
 }
 const _dir=new THREE.Vector3();
-function targetBlock(){
+function targetBlock(skipPlants){
  /* Ray from the player's eye along look direction (not from the camera:
     in third person a block near the lens would become a giant outline). */
  const cp=Math.cos(player.pitch);
  _dir.set(-Math.sin(player.yaw)*cp,Math.sin(player.pitch),-Math.cos(player.yaw)*cp);
- const hit=raycast(player.x,player.y+1.62,player.z,_dir.x,_dir.y,_dir.z,12);
+ const hit=raycast(player.x,player.y+1.62,player.z,_dir.x,_dir.y,_dir.z,12,skipPlants);
  if(!hit)return null;
  const d=Math.hypot(hit.x+0.5-player.x,hit.y+0.5-(player.y+1.62),hit.z+0.5-player.z);
  return d>6.5?null:hit;
@@ -1606,14 +1610,15 @@ function updateAudio(dt,night){
 }
 
 /* ---- HUD / toast / quest card ---- */
-let toastTimer=0,toastBusy=false;const toastQueue=[];
+let toastTimer=0,toastBusy=false,toastCurrent="";const toastQueue=[];
 function toast(msg){
+ if(msg===toastCurrent||toastQueue.includes(msg))return;
  if(toastBusy){if(toastQueue.length<3)toastQueue.push(msg);return;}
- toastBusy=true;
+ toastBusy=true;toastCurrent=msg;
  const el=$("toast");el.textContent=msg;el.style.opacity=1;
  clearTimeout(toastTimer);
  toastTimer=setTimeout(()=>{
-   el.style.opacity=0;toastBusy=false;
+   el.style.opacity=0;toastBusy=false;toastCurrent="";
    if(toastQueue.length)setTimeout(()=>toast(toastQueue.shift()),260);
  },clamp(1800+msg.length*42,2000,4500));
 }
@@ -1673,14 +1678,19 @@ function checkQuests(){
 function selectedItem(){return S.hotbar[S.selected];}
 function countOf(item){return S.inv[item]||0;}
 function gain(item,n,quiet){
- n=n||1;if(!isItem(item))return;
+ n=n||1;if(!isItem(item))return false;
  S.inv[item]=Math.min(999,countOf(item)+n);
+ let bagOnly=false;
  if(!S.hotbar.includes(item)){
    const empty=S.hotbar.indexOf(null);
-   if(empty>=0)S.hotbar[empty]=item;
+   if(empty>=0)S.hotbar[empty]=item;else bagOnly=true;
  }
- if(!quiet&&playing){toast("+"+n+" "+ITEMS[item].icon+" "+ITEMS[item].name);sPickup();}
+ if(!quiet&&playing){
+   toast(bagOnly?"Added to bag - open Bag to put it in the hotbar"
+                :"+"+n+" "+ITEMS[item].icon+" "+ITEMS[item].name);
+   sPickup();}
  renderHotbar();refreshHeld();saveSoon();
+ return bagOnly;
 }
 function spend(item,n){
  if(S.mode==="creative")return true;
@@ -1718,6 +1728,21 @@ function assignToHotbar(item){
  else S.selected=S.hotbar.indexOf(item);
  renderHotbar();refreshHeld();saveSoon();
 }
+function moveToHotbar(item){ /* free slot if any, else swap with selected slot */
+ if(!isItem(item))return false;
+ const at=S.hotbar.indexOf(item);
+ if(at>=0){S.selected=at;toast(ITEMS[item].icon+" "+ITEMS[item].name+" is already in the hotbar");}
+ else{
+   const empty=S.hotbar.indexOf(null);
+   if(empty>=0){S.hotbar[empty]=item;S.selected=empty;
+     toast("Moved "+ITEMS[item].icon+" "+ITEMS[item].name+" to hotbar");}
+   else{const old=S.hotbar[S.selected];S.hotbar[S.selected]=item;
+     toast("Moved "+ITEMS[item].icon+" "+ITEMS[item].name+" to hotbar"+
+       (old&&ITEMS[old]?" (swapped with "+ITEMS[old].name+")":""));}
+ }
+ renderHotbar();refreshHeld();saveSoon();
+ return true;
+}
 
 /* ---- bag / craft / chest panels (game pauses while open) ---- */
 let sheetTab="bag",openChestIdx=null;
@@ -1743,13 +1768,16 @@ function renderSheet(){
    html+='<div class="tabs"><button class="tab'+(sheetTab==="bag"?" sel":"")+'" data-act="tab:bag">🎒 Bag</button>'+
          '<button class="tab'+(sheetTab==="craft"?" sel":"")+'" data-act="tab:craft">🔨 Craft</button></div>';
    if(sheetTab==="bag"){
-     html+="<p>Tap an item to put it in your hand.</p>";
+     html+="<p>Tap an item to put it in your hand, or Move to hotbar.</p>";
      const items=S.mode==="creative"?Object.keys(ITEMS):Object.keys(S.inv);
      if(!items.length)html+="<p>Your bag is empty. Hold BREAK on a tree to get logs!</p>";
      for(const item of items){
        const def=ITEMS[item];
        const sub=def.food?"Food +"+def.food:def.tool?def.tool+" · power "+(def.dmg||1):def.block?"Block":"Material";
-       html+=itemRow(item,S.mode==="creative"?"∞":"×"+countOf(item),"take:"+item,false,sub);
+       html+='<div class="row" data-act="take:'+item+'"><span class="ic">'+def.icon+
+         "</span><span>"+def.name+"<small>"+sub+'</small></span><span class="right">'+
+         (S.mode==="creative"?"∞":"×"+countOf(item))+
+         '</span><button class="moveBtn" data-act="move:'+item+'">Move to hotbar</button></div>';
      }
    }else{
      html+="<p>Tap a recipe to craft it.</p>";
@@ -1761,10 +1789,11 @@ function renderSheet(){
    }
  }
  el.innerHTML=html;
- el.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",()=>{
+ el.querySelectorAll("[data-act]").forEach(b=>b.addEventListener("click",e=>{
    const act=b.dataset.act;
    if(act==="close")closeSheet();
    else if(act.startsWith("tab:")){sheetTab=act.slice(4);renderSheet();}
+   else if(act.startsWith("move:")){e.stopPropagation();moveToHotbar(act.slice(5)); /* stay in Bag, keep scroll */}
    else if(act.startsWith("take:")){assignToHotbar(act.slice(5));closeSheet();}
    else if(act.startsWith("craft:")){craft(+act.slice(6));renderSheet();}
    else if(act.startsWith("chest:")){takeFromChest(+act.slice(6));renderSheet();}
@@ -1794,20 +1823,26 @@ function canCraft(r){return S.mode==="creative"||Object.entries(r.cost).every(([
 function craft(i){
  const r=RECIPES[i];if(!r||!canCraft(r))return false;
  if(S.mode!=="creative")for(const k in r.cost){S.inv[k]-=r.cost[k];if(S.inv[k]<=0)delete S.inv[k];}
- gain(r.out,r.n,true);
+ const bagOnly=gain(r.out,r.n,true);
  if(r.out==="wood_pickaxe")S.quests.counters.pickCrafted=1;
  toast("🔨 Crafted "+ITEMS[r.out].icon+" "+ITEMS[r.out].name+" ×"+r.n);sCraft();
+ if(bagOnly)toast("Added to bag - open Bag to put it in the hotbar");
  renderHotbar();checkQuests();saveSoon();
  return true;
 }
 
 /* ---- actions: break / place / eat / use / sleep / combat ---- */
 function toolDef(){const it=selectedItem();return it&&ITEMS[it].tool?ITEMS[it]:null;}
-function breakSeconds(t){
- if(S.mode==="creative")return 0.12;
+function hasCorrectTool(t){ /* tiered blocks need a pickaxe of at least their tier */
  const def=T[t],tool=toolDef();
- if(def.hard===Infinity)return Infinity;
- if(def.tier&&(!tool||tool.tool!=="pickaxe"||tool.tier<def.tier))return Infinity;
+ return !def.tier||!!(tool&&tool.tool==="pickaxe"&&tool.tier>=def.tier);
+}
+function breakSeconds(t){
+ const def=T[t];
+ if(!def||def.hard===Infinity)return Infinity; /* only bedrock is unbreakable */
+ if(S.mode==="creative")return 0.12;
+ const tool=toolDef();
+ if(def.tier&&!hasCorrectTool(t))return def.hard*4; /* hand/wrong tool: 4x slower, no drop */
  let s=def.hard;
  if(tool&&def.tool===tool.tool)s*=tool.tier>=3?0.35:0.5;
  return s;
@@ -1816,19 +1851,25 @@ function breakBlockAt(x,y,z){
  const t=getB(x,y,z);if(!t||t===20)return false;
  swingT=0.32;faceActionT=0.6;
  if(t===13){ /* chest: contents go to bag */
-   const slots=chestSlots(idx(x,y,z));
-   for(const s of slots)if(s)gain(s[0],s[1],true);
+   const slots=chestSlots(idx(x,y,z));let chestBagOnly=false;
+   for(const s of slots)if(s&&gain(s[0],s[1],true))chestBagOnly=true;
+   if(chestBagOnly&&playing)toast("Added to bag - open Bag to put it in the hotbar");
    chestData.delete(idx(x,y,z));
  }
  setB(x,y,z,0);burst(x,y,z,t);sBreakMat(t);refreshGlow();
  if(S.mode==="survival"){
    const def=T[t];
-   if(t===4){S.quests.counters.logs++;gain("log",1);}
+   if(def.tier&&!hasCorrectTool(t)){
+     /* hand-broken tiered block: drops nothing, quest counters not credited */
+     toast("No drop - you need "+(def.tier>=3?"an Iron":def.tier===2?"a Stone":"a Wooden")+
+       " Pickaxe for "+def.name);
+   }
+   else if(t===4){gain("log",1);S.quests.counters.logs++;} /* log quest counts collected logs */
    else if(t===18){gain("berries",2);regrow.set(idx(x,y,z),S.day+S.cycleT/CYCLE+1);}
    else if(t===19){gain("wheat",1);regrow.set(idx(x,y,z),S.day+S.cycleT/CYCLE+1);}
    else if(def.drop&&(!def.dropChance||Math.random()<def.dropChance)){
      gain(def.drop,def.dropN||1);
-     if(def.drop==="coal"&&y<=4)S.quests.counters.coalCave++;
+     if(def.drop==="coal"&&y<=4)S.quests.counters.coalCave++; /* only when coal dropped */
    }
    else if(def.item)gain(def.item,1);
  }
@@ -1836,15 +1877,25 @@ function breakBlockAt(x,y,z){
  checkQuests();saveSoon();
  return true;
 }
+let lastPlaceToastMsg="",lastPlaceToastAt=0;
+function placeFail(msg){ /* throttled: same message at most ~1/sec under hold-repeat */
+ const now=performance.now();
+ if(msg!==lastPlaceToastMsg||now-lastPlaceToastAt>=1000){
+   lastPlaceToastMsg=msg;lastPlaceToastAt=now;toast(msg);}
+ return false;
+}
 function placeBlockAt(x,y,z,normal){
- const item=selectedItem();if(!item||!ITEMS[item].block)return false;
- if(x<0||z<0||x>=W||z>=D||y<1||y>30)return false;
- if(getB(x,y,z))return false;
- const t=ITEMS[item].block;
+ const item=selectedItem();
+ if(!item||!ITEMS[item].block)return placeFail("Select a block first");
+ if(x<0||z<0||x>=W||z>=D||y<1||y>30)return placeFail("Too far");
+ const t=ITEMS[item].block,existing=getB(x,y,z);
  if(T[t].solid&&x+1>player.x-0.3&&x<player.x+0.3&&z+1>player.z-0.3&&z<player.z+0.3&&
-    y+1>player.y&&y<player.y+1.8)return false;
- if(S.mode==="survival"&&countOf(item)<=0){toast("You have no "+ITEMS[item].name+" left!");return false;}
+    y+1>player.y&&y<player.y+1.8)return placeFail("Can't place inside yourself");
+ if(existing&&!isPlantCell(existing))return placeFail("Space is taken");
+ if(S.mode==="survival"&&countOf(item)<=0)
+   return placeFail("You have no "+ITEMS[item].name+" left");
  swingT=0.32;faceActionT=0.6;
+ if(existing)regrow.delete(idx(x,y,z)); /* placing into a plant cell replaces it, no drop */
  setB(x,y,z,t);
  if((t===11||t===25)&&normal&&(normal[0]||normal[2])){
    const d=normal[0]===1?1:normal[0]===-1?2:normal[2]===1?3:4;
@@ -1859,8 +1910,11 @@ function placeBlockAt(x,y,z,normal){
  return true;
 }
 function doPlace(){
- const hit=targetBlock();if(!hit)return;
- placeBlockAt(hit.x+hit.nx,hit.y+hit.ny,hit.z+hit.nz,[hit.nx,hit.ny,hit.nz]);
+ const item=selectedItem();
+ if(!item||!ITEMS[item].block)return placeFail("Select a block first");
+ const hit=targetBlock(true); /* place ray ignores non-solid plants */
+ if(!hit)return placeFail("Too far");
+ return placeBlockAt(hit.x+hit.nx,hit.y+hit.ny,hit.z+hit.nz,[hit.nx,hit.ny,hit.nz]);
 }
 function eatSelected(){
  const item=selectedItem();if(!item||!ITEMS[item].food)return false;
@@ -2282,11 +2336,19 @@ cvs.addEventListener("wheel",e=>{e.preventDefault();
  pinchDist0=camDist;pinchFov0=camera.fov;
  applyZoom(e.deltaY<0?1.12:1/1.12);},{passive:false});
 function holdButton(id,onDown,onUp){
- const el=$(id);
- el.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();initAudio();onDown();});
- const end=()=>{if(onUp)onUp();};
- el.addEventListener("pointerup",end);el.addEventListener("pointerleave",end);
+ const el=$(id);let activeId=null;
+ el.addEventListener("pointerdown",e=>{
+   if(activeId!==null)return;
+   e.preventDefault();e.stopPropagation();initAudio();
+   activeId=e.pointerId;
+   try{el.setPointerCapture(e.pointerId);}catch(err){} /* thumb can slide off, hold continues */
+   onDown();});
+ const end=e=>{
+   if(e.pointerId!==activeId)return;
+   activeId=null;if(onUp)onUp();};
+ el.addEventListener("pointerup",end);
  el.addEventListener("pointercancel",end);
+ el.addEventListener("lostpointercapture",end);
 }
 holdButton("btnJump",()=>jumpHeld=true,()=>jumpHeld=false);
 holdButton("btnDown",()=>downHeld=true,()=>downHeld=false);
@@ -2595,11 +2657,14 @@ function frame(now){
      if(breakTarget!==key){breakTarget=key;breakProgress=0;}
      const secs=breakSeconds(t);
      if(secs===Infinity){
-       if(hintCd<=0){hintCd=2.5;
-         toast(t===20?"The bottom layer cannot be broken!":
-           "You need a "+(T[t].tier>=3?"Iron":T[t].tier===2?"Stone":"Wooden")+" Pickaxe for this!");}
+       if(hintCd<=0){hintCd=2.5;toast("The bottom layer cannot be broken!");}
        swingT=Math.max(swingT,0.2);
      }else{
+       if(S.mode==="survival"&&T[t].tier&&!hasCorrectTool(t)&&hintCd<=0){
+         hintCd=2.5;
+         toast("Hand-breaking "+T[t].name+" is slow and drops nothing - use a "+
+           (T[t].tier>=3?"Iron":T[t].tier===2?"Stone":"Wooden")+" Pickaxe");}
+
        breakProgress+=dt/secs;swingT=Math.max(swingT,0.18);faceActionT=0.4;
        crackMesh.visible=true;
        crackMesh.position.set(hit.x+0.5,hit.y+0.5,hit.z+0.5);

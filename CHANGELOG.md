@@ -7,6 +7,20 @@ Version scheme for every game: **vMAJOR.MINOR.PATCH**
 
 ## Block Builder
 
+### v2.0.2 — Bug-fix patch (2026-12-21)
+- Fix: tiered blocks (brick, plaster, stone, ores) can be hand-broken
+  at 4x slower speed but drop nothing without the correct tool tier;
+  only bedrock is unbreakable.
+- Fix: placing shows a message for every failure (too far, inside
+  yourself, space taken, select a block, none left).
+- Fix: hold buttons keep working when the thumb slides off;
+  break progress no longer resets.
+- Fix: placing ignores plants (berry bush, wheat, lantern) and can
+  replace a plant's cell.
+- Added: "Added to bag" message when the hotbar is full, plus a
+  "Move to hotbar" button on bag items.
+- QA: 78/78 checks pass.
+
 ### v2.0.1 — Bug-fix patch (2026-12-21)
 - Fix: terrain no longer disappears (chunks never culled/unloaded,
   camera far 320, fog pushed back, auto-quality never touches terrain).
