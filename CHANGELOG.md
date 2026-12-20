@@ -7,6 +7,26 @@ Version scheme for every game: **vMAJOR.MINOR.PATCH**
 
 ## Block Builder
 
+### v2.2.0 — Clean premium look (2026-12-21)
+Visual polish only — gameplay, controls, save data and world
+generation unchanged.
+- Sharper rendering (pixel ratio up to 2) with Auto quality that
+  steps down automatically if FPS stays low; sharper ground
+  textures at an angle.
+- Richer lighting (ACES tone mapping), 2048 sun shadows that follow
+  the player, soft ambient occlusion in corners and block edges.
+- Smooth sky gradient with sunrise/sunset sun glow, softer bigger
+  clouds, fog blended into the horizon.
+- Warm torch/lantern glow at night (4 nearest real lights, rest
+  faked) so night looks cosy without hurting performance.
+- Light vignette, brighter hero colours, soft contact shadows
+  under the hero and every mob.
+- Cleaner UI: rounded corners, one font, soft shadows, centred
+  start screen, fade transitions.
+- New Menu setting "Graphics: Auto / High / Low". Low turns off
+  shadows and AO at pixel ratio 1. Debug panel shows pixel ratio
+  and quality level.
+
 ### v2.1.1 — Controls and scale fix (2026-12-21)
 - Fix: joystick/WASD are camera-relative in every camera mode —
   up always moves away from the camera, left/right match the screen.

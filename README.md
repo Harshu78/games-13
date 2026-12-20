@@ -12,7 +12,7 @@ Play: https://harshu78.github.io/games-13/
 | # | Game | Version | Status |
 |---|------|---------|--------|
 | 1 | Obby Jump | v1.2.2 | Playable |
-| 2 | Block Builder | v2.1.1 | Playable |
+| 2 | Block Builder | v2.2.0 | Playable |
 | 3 | Target Arena | — | Coming soon |
 | 4 | Build & Survive | — | Coming soon |
 | 5 | Lane Defender | — | Coming soon |
