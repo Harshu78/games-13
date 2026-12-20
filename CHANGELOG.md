@@ -1,0 +1,55 @@
+# Changelog
+
+Version scheme for every game: **vMAJOR.MINOR.PATCH**
+- MAJOR = big upgrade (new world / core change)
+- MINOR = new feature or update
+- PATCH = bug fix / small correction
+
+## Block Builder
+
+### v2.0.0 — OG Upgrade (2026-12-20)
+- Upgrade: 64x64 world (was 28x28 island) — snow hill, mountains,
+  forest, plains, village, desert, river, lake, 2 caves with ores.
+- Added: Survival + Creative modes, finite inventory, tools and
+  crafting, torch / bed / chest, hunger and food, sheep shearing,
+  villagers and more mobs, butterflies / birds / fireflies / rain,
+  3 outfits, 7 quests, music and sound effects, save v3.
+- QA: failed twice (bugs, then performance), fixed, final pass 29/29.
+
+### v1.1.0 — Landscape layout fix (2026-12-20)
+- Fix: landscape-first layout, buttons moved off the centre view,
+  minimap top-left, compact hotbar.
+- Added: visible character (third-person camera + first-person
+  toggle), held block, dry-grass spawn, swimming.
+
+### v1.0.0 — First release (2026-12-20)
+- 28x28 voxel island, break/place blocks, 9-slot hotbar, trees,
+  pond, day-night cycle, animals, Night Walkers, hearts, fly mode,
+  world save.
+
+## Obby Jump
+
+### v1.2.2 — Character restore (2026-12-20)
+- Fix: character restored to the exact pre-animation version;
+  lava, birds, platform quality and run animation unchanged.
+
+### v1.2.1 — Lava / birds / run fix (2026-12-20)
+- Fix: organic lava pools, solid 3D birds and butterflies,
+  natural run animation.
+
+### v1.2.0 — Graphics overhaul (2026-12-20)
+- Update: textured solid platforms, deeper lava, hazard markings,
+  richer lighting and shadows.
+
+### v1.1.0 — Character and ambient animation (2026-12-20)
+- Added: detailed character (face, hair, hoodie, sneakers),
+  flowing lava, birds, butterflies, drifting clouds.
+
+### v1.0.0 — First release (2026-12-20)
+- 10-stage 3D obby: checkpoints, kill bricks, moving/vanishing
+  platforms, trampolines, spinners, speed pads, stars, timer.
+
+## Candy Match
+
+### v1.0.0 — First release (2026-12-20)
+- 6x6 match-3 board, combos, 20 moves.
