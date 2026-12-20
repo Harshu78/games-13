@@ -4,55 +4,88 @@
 <title>Block Builder</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--btn:clamp(52px,16vmin,64px);--jump:calc(var(--btn)*1.18);--gap:8px;--edge:12px;--hot:clamp(36px,11vmin,44px)}
 html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#87ceeb;touch-action:none;user-select:none;-webkit-user-select:none}
 #game{position:fixed;inset:0}
 canvas{display:block}
-#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:26px;font-weight:300;text-shadow:0 0 4px #000;pointer-events:none;z-index:5}
-#hud{position:fixed;top:10px;left:12px;z-index:6;color:#fff;text-shadow:0 1px 3px #000;font-weight:800}
-#hearts{font-size:20px;letter-spacing:2px;color:#ff5252}
-#dayinfo{font-size:15px;margin-top:2px}
-#creative{display:inline-block;background:rgba(0,0,0,.35);border-radius:8px;padding:2px 8px;font-size:12px;margin-top:4px}
-#toast{position:fixed;top:16%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;padding:8px 16px;border-radius:12px;font-weight:700;z-index:7;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:90vw}
-#help{position:fixed;bottom:86px;left:50%;transform:translateX(-50%);color:#fff;font-size:11px;text-shadow:0 1px 3px #000;z-index:5;pointer-events:none;white-space:nowrap;opacity:.9}
-#hotbar{position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:6;background:rgba(0,0,0,.35);padding:5px;border-radius:12px}
-.slot{width:44px;height:56px;border:3px solid rgba(255,255,255,.45);border-radius:8px;background:rgba(255,255,255,.12);color:#fff;font-size:9px;font-weight:700;text-align:center;cursor:pointer;padding-top:3px}
-.slot.sel{border-color:#ffd23f;background:rgba(255,210,63,.3);transform:translateY(-4px)}
-.sw{width:30px;height:30px;margin:0 auto 2px;border-radius:4px;border:2px solid rgba(0,0,0,.35);image-rendering:pixelated}
-#joy{position:fixed;left:18px;bottom:96px;width:118px;height:118px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.45);z-index:6}
-#knob{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55)}
-.btn{position:fixed;z-index:6;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;font-weight:900;border-radius:50%;width:64px;height:64px;font-size:12px}
+#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:20px;font-weight:300;text-shadow:0 0 4px #000;pointer-events:none;z-index:5}
+#waterFx{position:fixed;inset:0;background:rgba(20,90,190,.45);z-index:4;pointer-events:none;display:none}
+/* top-left: minimap + hearts/day, compact */
+#hud{position:fixed;top:8px;left:8px;z-index:6;display:flex;gap:8px;align-items:flex-start;color:#fff;text-shadow:0 1px 3px #000;font-weight:800;pointer-events:none}
+#minimap{width:clamp(82px,26vmin,112px);height:clamp(82px,26vmin,112px);border:2px solid rgba(255,255,255,.65);border-radius:10px;background:#2e7fd9;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+#hearts{font-size:15px;letter-spacing:1px;color:#ff5252;line-height:1.2}
+#dayinfo{font-size:13px;margin-top:1px}
+#creative{display:inline-block;background:rgba(0,0,0,.35);border-radius:7px;padding:1px 7px;font-size:10px;margin-top:3px;font-weight:700}
+#toast{position:fixed;top:12%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;padding:7px 14px;border-radius:11px;font-weight:700;font-size:14px;z-index:7;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:88vw}
+#help{position:fixed;top:8px;left:50%;transform:translateX(-50%);color:#fff;font-size:11px;text-shadow:0 1px 3px #000;z-index:5;pointer-events:none;white-space:nowrap;opacity:.92;transition:opacity 1s;background:rgba(0,0,0,.25);padding:3px 10px;border-radius:8px}
+#rotateHint{display:none;position:fixed;top:38px;left:50%;transform:translateX(-50%);z-index:8;background:rgba(0,0,0,.65);color:#ffd23f;font-weight:800;font-size:14px;padding:8px 16px;border-radius:12px;pointer-events:none;white-space:nowrap}
+/* hotbar bottom-centre, compact */
+#hotbar{position:fixed;bottom:6px;left:50%;transform:translateX(-50%);display:flex;gap:3px;z-index:6;background:rgba(0,0,0,.35);padding:4px;border-radius:11px}
+.slot{width:var(--hot);height:calc(var(--hot) + 10px);border:2px solid rgba(255,255,255,.45);border-radius:7px;background:rgba(255,255,255,.12);color:#fff;font-size:7px;font-weight:700;text-align:center;cursor:pointer;padding-top:2px;line-height:1.1}
+.slot.sel{border-color:#ffd23f;background:rgba(255,210,63,.3);transform:translateY(-3px)}
+.sw{width:calc(var(--hot) - 14px);height:calc(var(--hot) - 14px);margin:0 auto 1px;border-radius:3px;border:2px solid rgba(0,0,0,.35);image-rendering:pixelated}
+/* joystick bottom-left */
+#joy{position:fixed;left:var(--edge);bottom:64px;width:clamp(96px,30vmin,112px);height:clamp(96px,30vmin,112px);border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.45);z-index:6}
+#knob{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:rgba(255,255,255,.55)}
+/* action buttons: right-side cluster, never centre */
+.btn{position:fixed;z-index:6;border:2px solid rgba(255,255,255,.55);background:rgba(0,0,0,.32);color:#fff;font-weight:900;border-radius:50%;width:var(--btn);height:var(--btn);font-size:17px;line-height:1.05;padding:0}
+.btn small{display:block;font-size:8px;letter-spacing:.4px}
 .btn:active{background:rgba(255,210,63,.55)}
-#btnJump{right:18px;bottom:96px;width:76px;height:76px}
-#btnBreak{right:104px;bottom:170px}
-#btnPlace{right:18px;bottom:186px}
-#btnFly{right:104px;bottom:96px}
-#btnDown{right:104px;bottom:252px;display:none}
+#btnJump{right:var(--edge);bottom:64px;width:var(--jump);height:var(--jump);font-size:21px}
+#btnFly{right:calc(var(--edge) + var(--jump) + var(--gap));bottom:64px}
+#btnPlace{right:var(--edge);bottom:calc(64px + var(--jump) + var(--gap))}
+#btnBreak{right:calc(var(--edge) + var(--jump) + var(--gap));bottom:calc(64px + var(--jump) + var(--gap))}
+#btnDown{right:calc(var(--edge) + var(--jump) + var(--gap));bottom:calc(64px + var(--jump) + var(--btn) + var(--gap)*2);display:none}
 #btnFly.on{background:rgba(0,200,255,.6)}
-#reset{position:fixed;top:10px;right:12px;z-index:6;background:rgba(0,0,0,.35);color:#fff;border:2px solid rgba(255,255,255,.45);border-radius:10px;padding:7px 10px;font-weight:800;font-size:12px}
+/* top-right small icon buttons */
+#topBtns{position:fixed;top:8px;right:8px;z-index:6;display:flex;gap:6px}
+.iconBtn{width:38px;height:38px;border-radius:10px;background:rgba(0,0,0,.35);color:#fff;border:2px solid rgba(255,255,255,.45);font-size:17px;font-weight:800;padding:0}
 #overlay{position:fixed;inset:0;z-index:10;background:linear-gradient(rgba(20,40,80,.35),rgba(0,0,0,.55));display:flex;align-items:center;justify-content:center}
-.card{background:rgba(20,28,48,.92);color:#fff;border-radius:20px;padding:26px 28px;text-align:center;max-width:min(92vw,430px);box-shadow:0 12px 40px rgba(0,0,0,.5)}
-.card h1{margin:0 0 6px;font-size:34px}
+.card{background:rgba(20,28,48,.92);color:#fff;border-radius:20px;padding:22px 26px;text-align:center;max-width:min(92vw,450px);max-height:94vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.card h1{margin:0 0 6px;font-size:32px}
 .card p{margin:6px 0;opacity:.92;line-height:1.45;font-size:14px}
-#play{background:#43a047;color:#fff;border:0;border-radius:14px;padding:15px 44px;font-size:21px;font-weight:900;margin-top:14px;cursor:pointer;box-shadow:0 5px 0 #2e7d32}
-@media(max-width:560px){.slot{width:36px;height:50px}.sw{width:24px;height:24px}#help{display:none}#joy{bottom:88px;width:104px;height:104px}#knob{left:28px;top:28px;width:48px;height:48px}}
+#play{background:#43a047;color:#fff;border:0;border-radius:14px;padding:14px 42px;font-size:20px;font-weight:900;margin-top:12px;cursor:pointer;box-shadow:0 5px 0 #2e7d32}
+/* landscape phones: short height — everything compact, centre stays clear */
+@media (orientation:landscape) and (max-height:500px){
+  :root{--btn:clamp(50px,15vmin,60px);--hot:clamp(34px,10.5vmin,42px)}
+  #help{display:none}
+  #minimap{width:clamp(76px,24vmin,100px);height:clamp(76px,24vmin,100px)}
+  #joy{bottom:58px}
+  #btnJump,#btnFly{bottom:58px}
+  #btnPlace,#btnBreak{bottom:calc(58px + var(--jump) + var(--gap))}
+  #btnDown{bottom:calc(58px + var(--jump) + var(--btn) + var(--gap)*2)}
+}
+/* portrait: rotate hint + compact controls, still playable */
+@media (orientation:portrait){
+  #rotateHint{display:block}
+  :root{--btn:52px;--hot:34px}
+  #help{display:none}
+  #minimap{width:82px;height:82px}
+  #joy{bottom:70px;width:100px;height:100px}
+  #btnJump,#btnFly{bottom:70px}
+  #btnPlace,#btnBreak{bottom:calc(70px + var(--jump) + var(--gap))}
+  #btnDown{bottom:calc(70px + var(--jump) + var(--btn) + var(--gap)*2)}
+}
 </style></head><body>
 <div id="game"></div>
+<div id="waterFx"></div>
 <div id="cross">+</div>
-<div id="hud"><div id="hearts"></div><div id="dayinfo">☀️ Day 1</div><span id="creative">Creative · unlimited blocks</span></div>
+<div id="hud"><canvas id="minimap" width="112" height="112"></canvas><div><div id="hearts"></div><div id="dayinfo">☀️ Day 1</div><span id="creative">Creative · Unlimited blocks</span></div></div>
 <div id="toast"></div>
-<div id="help">Drag = look · Joystick/WASD = move · BREAK / PLACE · FLY = creative fly · Desktop: click break, right-click place, 1–9 select, F fly</div>
+<div id="help">Joystick: move · Drag: look · ⛏ Break · 🧱 Place · 🪽 Fly · 📷 Camera</div>
+<div id="rotateHint">📱 Rotate your phone to landscape</div>
 <div id="hotbar"></div>
 <div id="joy"><div id="knob"></div></div>
-<button class="btn" id="btnJump">JUMP</button>
-<button class="btn" id="btnBreak">BREAK</button>
-<button class="btn" id="btnPlace">PLACE</button>
-<button class="btn" id="btnFly">FLY</button>
-<button class="btn" id="btnDown">DOWN</button>
-<button id="reset">↺ Reset World</button>
+<button class="btn" id="btnJump" title="Jump">⬆<small>JUMP</small></button>
+<button class="btn" id="btnBreak" title="Break block">⛏<small>BREAK</small></button>
+<button class="btn" id="btnPlace" title="Place block">🧱<small>PLACE</small></button>
+<button class="btn" id="btnFly" title="Fly">🪽<small>FLY</small></button>
+<button class="btn" id="btnDown" title="Fly down">⬇<small>DOWN</small></button>
+<div id="topBtns"><button class="iconBtn" id="btnCam" title="Camera: third / first person">📷</button><button class="iconBtn" id="reset" title="Reset world">↺</button></div>
 <div id="overlay"><div class="card">
 <h1>🧱 Block Builder</h1>
-<p>Apna chhota sa block island banao! Blocks todo, naye blocks lagao, ghar banao — Creative mode, unlimited blocks.</p>
-<p>🕹️ Joystick = chalo · Screen drag = dekho<br>⛏️ BREAK = block todo · PLACE = block lagao<br>🪽 FLY = udo · Raat ko Night Walkers se bacho!</p>
+<p>Build your own little block island! Break blocks, place new blocks, build a house — Creative mode with unlimited blocks.</p>
+<p>📱 Best in landscape — rotate your phone sideways.<br>🕹️ Joystick: move · Drag screen: look around<br>⛏️ BREAK: break block · 🧱 PLACE: place block<br>🪽 FLY: fly · 📷 Camera: third / first person<br>🌙 At night, watch out for the Night Walkers!</p>
 <button id="play">▶ Play</button>
 </div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
@@ -60,7 +93,7 @@ canvas{display:block}
 "use strict";
 // ===== Block Builder — original voxel sandbox, single file =====
 const $=id=>document.getElementById(id);
-const SIZE=28, SAVE_KEY="block-builder-v1";
+const SIZE=28, SAVE_KEY="block-builder-v2", WATER_Y=3.32;
 const TYPES=[
  null,
  {name:"Grass", sw:"linear-gradient(#66bb3a 35%,#8a5a33 36%)"},
@@ -73,7 +106,8 @@ const TYPES=[
  {name:"Glass", sw:"linear-gradient(135deg,#dff6ff,#9fd8ef)"},
  {name:"Brick", sw:"repeating-linear-gradient(#b5533c 0 7px,#e0d6c8 7px 9px)"}
 ];
-let selected=1, playing=false, fly=false;
+let selected=1, playing=false, fly=false, thirdPerson=true;
+let swingT=0, faceActionT=0, heroYaw=0, walkPhase=0, mapT=0, camSnap=true;
 let hearts=5, invuln=0, regenT=0;
 let cycleT=14, day=1, wasNight=false; // 180s full cycle, start morning
 const CYCLE=180;
@@ -255,14 +289,20 @@ const outline=new THREE.LineSegments(
 outline.visible=false;scene.add(outline);
 
 // ---------- player ----------
-const SPAWN={x:14.5,z:14.5};
+const SPAWN={x:13.5,z:9.5,yaw:Math.PI,pitch:-0.18}; // dry grass, facing island centre + trees, clear space behind for camera
 const player={pos:new THREE.Vector3(SPAWN.x,10,SPAWN.z),vel:new THREE.Vector3(),
-  yaw:0.6,pitch:-0.12,grounded:false};
+  yaw:SPAWN.yaw,pitch:SPAWN.pitch,grounded:false};
+heroYaw=SPAWN.yaw+Math.PI;
+function placeAtSpawn(){
+  player.pos.set(SPAWN.x,topY(Math.floor(SPAWN.x),Math.floor(SPAWN.z))+0.05,SPAWN.z);
+  player.vel.set(0,0,0);player.yaw=SPAWN.yaw;player.pitch=SPAWN.pitch;
+  heroYaw=SPAWN.yaw+Math.PI;camSnap=true;
+}
 function respawn(msg){
-  player.pos.set(SPAWN.x,topY(14,14)+0.1,SPAWN.z);
-  player.vel.set(0,0,0);hearts=5;invuln=2;updateHearts();
+  placeAtSpawn();hearts=5;invuln=2;updateHearts();
   if(msg)toast(msg);
 }
+function isInWater(){return !fly&&player.pos.y<WATER_Y-0.35;}
 function collides(p){
   const x0=Math.floor(p.x-0.3),x1=Math.floor(p.x+0.3);
   const y0=Math.floor(p.y),y1=Math.floor(p.y+1.79);
@@ -279,7 +319,7 @@ function moveAxis(axis,amt){
   let hits=collides(player.pos);
   if(!hits.length)return;
   // auto-step up 1 block (smooth walking over terrain)
-  if(axis!=="y"&&player.grounded&&!fly){
+  if(axis!=="y"&&(player.grounded||isInWater())&&!fly){
     const top=Math.max(...hits.map(h=>h[1]+1));
     if(top-player.pos.y<=1.01){
       const savedY=player.pos.y;player.pos.y=top;
@@ -295,6 +335,186 @@ function moveAxis(axis,amt){
     player.vel.y=0;
   }
   if(axis!=="y"&&Math.abs(player.pos[axis]-old)<Math.abs(amt)*0.2){/* blocked */}
+}
+
+
+// ---------- hero character (original blocky design, visible in third person) ----------
+const hero=new THREE.Group();
+function canvasTex(w,h,draw){
+  const c=document.createElement("canvas");c.width=w;c.height=h;
+  draw(c.getContext("2d"),w,h);
+  const t=new THREE.CanvasTexture(c);
+  if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;
+  return t;
+}
+const SKIN=0xffd9a0,HAIR=0x5d4037,HOOD=0x00acc1,HOOD_D=0x00838f,PANT=0x3949ab;
+const hmat=c=>new THREE.MeshLambertMaterial({color:c});
+function hbox(w,h,d,color,x,y,z,parent){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),hmat(color));
+  m.position.set(x,y,z);m.castShadow=true;(parent||hero).add(m);return m;
+}
+const hoodFront=canvasTex(128,144,g=>{
+  g.fillStyle="#00acc1";g.fillRect(0,0,128,144);
+  g.fillStyle="#00838f";g.fillRect(0,0,128,18);
+  g.fillStyle="#e0f7fa";g.fillRect(61,14,6,130);
+  g.fillStyle="#ffd23f";g.beginPath();g.arc(64,52,13,0,7);g.fill();
+  g.fillStyle="#00838f";g.font="bold 17px system-ui";g.textAlign="center";
+  g.fillText("★",64,59);
+  g.strokeStyle="#00707e";g.lineWidth=5;
+  g.beginPath();g.moveTo(26,104);g.lineTo(46,126);g.lineTo(82,126);g.lineTo(102,104);g.stroke();
+});
+const hoodBack=canvasTex(128,144,g=>{
+  g.fillStyle="#00acc1";g.fillRect(0,0,128,144);
+  g.fillStyle="#ffd23f";g.fillRect(0,34,128,16);
+  g.fillStyle="#ffffff";g.font="bold 20px system-ui";g.textAlign="center";
+  g.fillText("BUILD",64,92);
+});
+const hoodSide=hmat(HOOD);
+const torso=new THREE.Mesh(new THREE.BoxGeometry(0.74,0.82,0.44),
+  [hoodSide,hoodSide,hmat(HOOD_D),hmat(HOOD_D),
+   new THREE.MeshLambertMaterial({map:hoodFront}),
+   new THREE.MeshLambertMaterial({map:hoodBack})]);
+torso.position.set(0,1.06,0);torso.castShadow=true;hero.add(torso);
+hbox(0.5,0.24,0.16,HOOD_D,0,1.52,-0.26); // hood behind neck
+const faceTex=canvasTex(128,128,g=>{
+  g.fillStyle="#ffd9a0";g.fillRect(0,0,128,128);
+  g.fillStyle="#263238";
+  g.beginPath();g.ellipse(42,56,8,13,0,0,7);g.fill();
+  g.beginPath();g.ellipse(86,56,8,13,0,0,7);g.fill();
+  g.fillStyle="#ffffff";
+  g.beginPath();g.arc(45,50,3,0,7);g.fill();
+  g.beginPath();g.arc(89,50,3,0,7);g.fill();
+  g.strokeStyle="#263238";g.lineWidth=6;g.lineCap="round";
+  g.beginPath();g.arc(64,76,20,0.25*Math.PI,0.75*Math.PI);g.stroke();
+  g.fillStyle="rgba(255,105,135,0.55)";
+  g.beginPath();g.ellipse(24,84,11,7,0,0,7);g.fill();
+  g.beginPath();g.ellipse(104,84,11,7,0,0,7);g.fill();
+});
+const skinMat=hmat(SKIN);
+const headMesh=new THREE.Mesh(new THREE.BoxGeometry(0.64,0.64,0.64),
+  [skinMat,skinMat,skinMat,skinMat,
+   new THREE.MeshLambertMaterial({map:faceTex}),skinMat]);
+headMesh.position.set(0,1.8,0);headMesh.castShadow=true;hero.add(headMesh);
+hbox(0.7,0.24,0.7,HAIR,0,2.18,-0.02);
+hbox(0.7,0.42,0.18,HAIR,0,1.98,-0.27);
+hbox(0.14,0.4,0.62,HAIR,-0.34,1.96,0);
+hbox(0.14,0.4,0.62,HAIR,0.34,1.96,0);
+hbox(0.7,0.16,0.2,HAIR,0,2.08,0.27);
+const spike1=hbox(0.2,0.3,0.2,HAIR,-0.18,2.38,0.08);spike1.rotation.z=0.35;
+const spike2=hbox(0.2,0.36,0.2,HAIR,0.1,2.42,-0.05);spike2.rotation.z=-0.2;
+const spike3=hbox(0.18,0.26,0.18,HAIR,0.3,2.34,0.14);spike3.rotation.z=-0.5;
+function makeHeroArm(side){
+  const g=new THREE.Group();g.position.set(0.5*side,1.4,0);hero.add(g);
+  hbox(0.27,0.52,0.27,HOOD,0,-0.26,0,g);
+  hbox(0.29,0.12,0.29,0xffd23f,0,-0.5,0,g);
+  hbox(0.24,0.26,0.24,SKIN,0,-0.68,0,g);
+  return g;
+}
+const armL=makeHeroArm(-1),armR=makeHeroArm(1);
+function makeHeroLeg(side){
+  const g=new THREE.Group();g.position.set(0.2*side,0.68,0);hero.add(g);
+  hbox(0.31,0.5,0.31,PANT,0,-0.25,0,g);
+  hbox(0.33,0.16,0.46,0xffffff,0,-0.6,0.06,g);
+  hbox(0.34,0.07,0.47,0xff4081,0,-0.66,0.06,g);
+  return g;
+}
+const legL=makeHeroLeg(-1),legR=makeHeroLeg(1);
+// held block in right hand (shows selected hotbar block)
+const heldBlock=new THREE.Mesh(new THREE.BoxGeometry(0.38,0.38,0.38),MATS[selected]);
+heldBlock.position.set(0,-0.88,0.16);heldBlock.rotation.y=0.4;heldBlock.castShadow=true;
+armR.add(heldBlock);
+hero.scale.setScalar(0.72); // ~1.85 blocks tall, matches collision height
+scene.add(hero);
+// first-person hand + held block (bottom-right, Minecraft style)
+scene.add(camera);
+const fpHand=new THREE.Group();
+const fpSleeve=new THREE.Mesh(new THREE.BoxGeometry(0.16,0.16,0.42),hmat(HOOD));
+fpSleeve.position.set(0.46,-0.44,-0.55);fpSleeve.rotation.x=0.5;fpHand.add(fpSleeve);
+const fpSkin=new THREE.Mesh(new THREE.BoxGeometry(0.15,0.15,0.18),hmat(SKIN));
+fpSkin.position.set(0.46,-0.38,-0.72);fpHand.add(fpSkin);
+const fpHeld=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.3,0.3),MATS[selected]);
+fpHeld.position.set(0.46,-0.3,-0.82);fpHeld.rotation.y=0.5;fpHand.add(fpHeld);
+fpHand.visible=false;camera.add(fpHand);
+function angleLerp(a,b,t){
+  let d=(b-a)%(Math.PI*2);
+  if(d>Math.PI)d-=Math.PI*2;if(d<-Math.PI)d+=Math.PI*2;
+  return a+d*Math.min(1,t);
+}
+function animateHero(dt,hSpeed,moving){
+  hero.visible=thirdPerson;
+  fpHand.visible=!thirdPerson;
+  swingT=Math.max(0,swingT-dt);faceActionT=Math.max(0,faceActionT-dt);
+  const targetYaw=(moving&&faceActionT<=0)
+    ?Math.atan2(player.vel.x,player.vel.z)   // face movement direction
+    :player.yaw+Math.PI;                    // face look direction
+  heroYaw=angleLerp(heroYaw,targetYaw,dt*10);
+  const inWater=isInWater();
+  if(moving&&player.grounded)walkPhase+=dt*hSpeed*2.3;
+  const sw=Math.sin(walkPhase);
+  const bob=(moving&&player.grounded)?Math.abs(Math.cos(walkPhase))*0.07:0;
+  hero.position.set(player.pos.x,player.pos.y+bob,player.pos.z);
+  hero.rotation.y=heroYaw;
+  if(inWater){ // paddle
+    const p=Math.sin(elapsed*7);
+    armL.rotation.x=p*0.9;armR.rotation.x=-p*0.9;
+    legL.rotation.x=-p*0.6;legR.rotation.x=p*0.6;
+  }else if(!player.grounded&&!fly){ // air pose
+    armL.rotation.x=-2.4;armR.rotation.x=-2.4;
+    armL.rotation.z=-0.35;armR.rotation.z=0.35;
+    legL.rotation.x=0.5;legR.rotation.x=-0.35;
+  }else if(moving){ // run: opposite arm/leg swing
+    armL.rotation.x=sw*0.85;armR.rotation.x=-sw*0.85;
+    armL.rotation.z=-0.1;armR.rotation.z=0.1;
+    legL.rotation.x=-sw*0.9;legR.rotation.x=sw*0.9;
+  }else{ // idle breathing
+    const br=Math.sin(elapsed*2.3);
+    armL.rotation.x=br*0.08;armR.rotation.x=-br*0.08;
+    armL.rotation.z=-0.08;armR.rotation.z=0.08;
+    legL.rotation.x*=0.8;legR.rotation.x*=0.8;
+    hero.position.y+=br*0.02;
+  }
+  if(swingT>0){ // break/place arm swing overrides right arm
+    const pr=1-swingT/0.32;
+    armR.rotation.x=-2.3*Math.sin(pr*Math.PI);
+    armR.rotation.z=0.15;
+    fpHand.position.y=-0.12*Math.sin(pr*Math.PI);
+  }else fpHand.position.y=0;
+  heldBlock.rotation.y=0.4+Math.sin(elapsed*2)*0.06;
+}
+const _eye=new THREE.Vector3(),_back=new THREE.Vector3(),_right=new THREE.Vector3(),_desired=new THREE.Vector3();
+function updateCamera(dt){
+  _eye.set(player.pos.x,player.pos.y+1.62,player.pos.z);
+  if(!thirdPerson){
+    camera.position.copy(_eye);
+  }else{
+    const cp=Math.cos(player.pitch),sp=Math.sin(player.pitch);
+    const sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
+    _back.set(sy*cp,-sp,cy*cp);          // behind player, opposite look dir
+    _right.set(cy,0,-sy);
+    let dist=4.6;
+    // camera collision: pull in if a solid block is behind
+    for(let t=0.6;t<=dist;t+=0.3){
+      const px=_eye.x+_back.x*t+_right.x*0.55*(t/dist);
+      const py=_eye.y+_back.y*t;
+      const pz=_eye.z+_back.z*t+_right.z*0.55*(t/dist);
+      if(getB(Math.floor(px),Math.floor(py),Math.floor(pz))){dist=Math.max(1.1,t-0.45);break;}
+    }
+    _desired.copy(_eye).addScaledVector(_back,dist).addScaledVector(_right,0.55);
+    // keep camera out of terrain / water
+    const gx=Math.floor(_desired.x),gz=Math.floor(_desired.z);
+    if(gx>=0&&gx<SIZE&&gz>=0&&gz<SIZE)
+      _desired.y=Math.max(_desired.y,topY(gx,gz)+0.45);
+    _desired.y=Math.max(_desired.y,WATER_Y+0.25);
+    if(camSnap||dt<=0)camera.position.copy(_desired);
+    else camera.position.lerp(_desired,1-Math.exp(-dt*14));
+  }
+  camSnap=false;
+  camera.rotation.set(player.pitch,player.yaw,0);
+  $("waterFx").style.display=camera.position.y<WATER_Y?"block":"none";
+}
+function toggleCamera(){
+  thirdPerson=!thirdPerson;camSnap=true;
+  toast(thirdPerson?"📷 Third-person camera":"📷 First-person camera");
 }
 
 // ---------- voxel raycast (DDA) ----------
@@ -318,7 +538,11 @@ function raycast(origin,dir,maxDist){
 const _dir=new THREE.Vector3();
 function targetBlock(){
   camera.getWorldDirection(_dir);
-  return raycast(camera.position,_dir,6.5);
+  const hit=raycast(camera.position,_dir,11.5); // camera sits ~4.6 behind in third person
+  if(!hit)return null;
+  const dx=hit.x+0.5-player.pos.x,dy=hit.y+0.5-(player.pos.y+1.62),dz=hit.z+0.5-player.pos.z;
+  if(Math.hypot(dx,dy,dz)>6.5)return null;      // reach limit from player, no far breaks
+  return hit;
 }
 
 // ---------- particles + sound ----------
@@ -359,14 +583,16 @@ const sChime=()=>{tone(784,0.18,"sine",0.09);setTimeout(()=>tone(1046,0.25,"sine
 // ---------- break / place ----------
 let saveTimer=0;
 function doBreak(){
+  swingT=0.32;faceActionT=0.6;
   const hit=targetBlock();if(!hit)return;
-  if(hit.y===0){toast("Ye neeche wali layer nahi tootegi!");return;}
+  if(hit.y===0){toast("The bottom layer cannot be broken!");return;}
   const t=getB(hit.x,hit.y,hit.z);
   setB(hit.x,hit.y,hit.z,0);
   burst(hit.x,hit.y,hit.z,t);sBreak();
   rebuildBlocks();saveSoon();
 }
 function doPlace(){
+  swingT=0.32;faceActionT=0.6;
   const hit=targetBlock();if(!hit)return;
   const x=hit.x+hit.nx,y=hit.y+hit.ny,z=hit.z+hit.nz;
   if(x<0||z<0||x>=SIZE||z>=SIZE||y<1||y>26)return;
@@ -483,8 +709,32 @@ for(let t=1;t<=9;t++){
 }
 function selectBlock(t){
   selected=t;
+  if(typeof heldBlock!=="undefined"){heldBlock.material=MATS[t];fpHeld.material=MATS[t];}
   hotbar.querySelectorAll(".slot").forEach(s=>s.classList.toggle("sel",+s.dataset.t===t));
   toast(TYPES[t].name);
+}
+
+
+// ---------- minimap (top-left, island top-down) ----------
+const MAP_COLORS={1:"#5fae35",2:"#8a5a33",3:"#8d8d8d",4:"#6d4c2f",5:"#c9a35f",6:"#276b2c",7:"#e8d89a",8:"#bfe9f7",9:"#b5533c"};
+function drawMinimap(){
+  const cv=$("minimap");if(!cv||!cv.getContext)return;
+  const g=cv.getContext("2d");if(!g)return;
+  const cell=cv.width/SIZE;
+  for(let x=0;x<SIZE;x++)for(let z=0;z<SIZE;z++){
+    const ty=topY(x,z),t=getB(x,ty-1,z);
+    g.fillStyle=ty<=WATER_Y?"#2e7fd9":(MAP_COLORS[t]||"#5fae35");
+    g.fillRect(x*cell,z*cell,cell+0.5,cell+0.5);
+  }
+  // player arrow
+  const px=player.pos.x*cell,pz=player.pos.z*cell;
+  const ang=Math.atan2(-Math.cos(player.yaw),-Math.sin(player.yaw));
+  g.save();g.translate(px,pz);g.rotate(ang);
+  g.fillStyle="#ffffff";g.strokeStyle="#111111";g.lineWidth=1;
+  g.beginPath();g.moveTo(6,0);g.lineTo(-4,-4);g.lineTo(-4,4);g.closePath();
+  g.fill();g.stroke();g.restore();
+  g.fillStyle="#ffffff";g.font="bold 10px system-ui";g.textAlign="center";
+  g.fillText("N",cv.width/2,11);
 }
 
 // ---------- save / load ----------
@@ -521,6 +771,7 @@ addEventListener("keydown",e=>{
   keys[e.code]=true;
   if(e.code>="Digit1"&&e.code<="Digit9")selectBlock(+e.code.slice(5));
   if(e.code==="KeyF")toggleFly();
+  if(e.code==="KeyC"||e.code==="KeyV")toggleCamera();
   if(e.code==="Space")e.preventDefault();
 });
 addEventListener("keyup",e=>keys[e.code]=false);
@@ -580,17 +831,30 @@ function toggleFly(){
   fly=!fly;player.vel.y=0;
   $("btnFly").classList.toggle("on",fly);
   $("btnDown").style.display=fly?"block":"none";
-  toast(fly?"🪽 Fly ON — JUMP upar, DOWN neeche":"Fly OFF");
+  toast(fly?"🪽 Fly ON — JUMP to go up, DOWN to go down":"Fly OFF");
 }
 $("btnFly").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();initAudio();toggleFly();});
+$("btnCam").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();initAudio();toggleCamera();});
 $("reset").addEventListener("click",()=>{
-  if(!confirm("Poora world reset kar dein? Tumhari building mit jayegi."))return;
+  if(!confirm("Reset the whole world? Your buildings will be erased."))return;
   try{localStorage.removeItem(SAVE_KEY);}catch(e){}
-  genWorld();rebuildBlocks();day=1;cycleT=14;clearWalkers();respawn("Naya world ban gaya! 🌱");
+  genWorld();rebuildBlocks();day=1;cycleT=14;clearWalkers();respawn("New world created! 🌱");drawMinimap();
 });
 $("play").addEventListener("click",()=>{
   initAudio();playing=true;$("overlay").style.display="none";
-  toast("Block Builder me swagat hai! 🧱");
+  // landscape-first: fullscreen + orientation lock where the browser allows it
+  try{
+    const el=document.documentElement;
+    const fp=el.requestFullscreen?el.requestFullscreen():null;
+    const lock=()=>{try{
+      if(screen.orientation&&screen.orientation.lock)
+        screen.orientation.lock("landscape").catch(()=>{});
+    }catch(e){}};
+    if(fp&&fp.then)fp.then(lock).catch(lock);else lock();
+  }catch(e){}
+  camSnap=true;updateCamera(0);
+  setTimeout(()=>{$("help").style.opacity=0;},6000);
+  toast("Welcome to Block Builder! 🧱");
 });
 
 // ---------- day / night ----------
@@ -615,16 +879,20 @@ function updateSky(dt){
   sunBall.position.set(cx+Math.cos(ang)*88,elev*78+4,cz-40);
   moonBall.position.set(cx-Math.cos(ang)*88,-elev*78+4,cz-40);
   const night=elev<-0.06;
-  if(night&&!wasNight&&playing){spawnWalkers();toast("🌙 Raat ho gayi — Night Walkers aa gaye! Bacho!");tone(196,0.5,"triangle",0.1);}
-  if(!night&&wasNight&&playing){clearWalkers();sChime();toast("☀️ Subah ho gayi! Day "+day);}
+  if(night&&!wasNight&&playing){spawnWalkers();toast("🌙 Night has fallen — the Night Walkers are coming!");tone(196,0.5,"triangle",0.1);}
+  if(!night&&wasNight&&playing){clearWalkers();sChime();toast("☀️ Morning! Day "+day);}
   wasNight=night;
   $("dayinfo").textContent=(night?"🌙":"☀️")+" Day "+day+(night?" · Night":"");
   return night;
 }
 
 // ---------- init world ----------
-if(!loadGame()){genWorld();player.pos.set(SPAWN.x,topY(14,14)+0.1,SPAWN.z);}
+if(!loadGame()){genWorld();placeAtSpawn();}
 rebuildBlocks();scatterDecor();updateHearts();
+// loaded position unsafe (in water / buried / out of bounds)? respawn on dry grass
+if(player.pos.x<0.4||player.pos.x>SIZE-0.4||player.pos.z<0.4||player.pos.z>SIZE-0.4||
+   player.pos.y<WATER_Y-0.35||collides(player.pos).length)placeAtSpawn();
+drawMinimap();
 for(const m of animals)mobGround(m);
 
 // ---------- main loop ----------
@@ -645,7 +913,8 @@ function frame(now){
   if(keys.KeyD||keys.ArrowRight)ix+=1;
   const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il;}
   const sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
-  const speed=fly?9:5.2;
+  const inWater=isInWater();
+  const speed=(fly?9:5.2)*(inWater?0.55:1);
   const vx=(-sy*-iz+cy*ix)*speed;
   const vz=(-cy*-iz-sy*ix)*speed;
   player.vel.x=vx;player.vel.z=vz;
@@ -653,6 +922,10 @@ function frame(now){
   const wantDown=downHeld||keys.ShiftLeft||keys.ShiftRight;
   if(fly){
     player.vel.y=(wantJump?6.5:0)-(wantDown?6.5:0);
+  }else if(inWater){
+    // swimming: slow sink, hold JUMP to swim up
+    if(wantJump)player.vel.y=Math.min(player.vel.y+26*dt,3.4);
+    else player.vel.y=Math.max(player.vel.y-7*dt,-2.2);
   }else{
     player.vel.y-=24*dt;
     if(wantJump&&player.grounded){player.vel.y=8.6;player.grounded=false;tone(300,0.06,"sine",0.04);}
@@ -669,10 +942,12 @@ function frame(now){
   player.pos.x=Math.max(0.4,Math.min(SIZE-0.4,player.pos.x));
   player.pos.z=Math.max(0.4,Math.min(SIZE-0.4,player.pos.z));
   player.pos.y=Math.min(player.pos.y,30);
-  if(player.pos.y<-4)respawn("Neeche gir gaye! Wapas spawn par. 🏝️");
+  if(player.pos.y<-4)respawn("You fell off! Back to spawn. 🏝️");
 
-  camera.position.set(player.pos.x,player.pos.y+1.62,player.pos.z);
-  camera.rotation.set(player.pitch,player.yaw,0);
+  const hSpeed=Math.hypot(player.vel.x,player.vel.z);
+  animateHero(dt,hSpeed,hSpeed>0.4);
+  updateCamera(dt);
+  mapT-=dt;if(mapT<=0){mapT=0.18;drawMinimap();}
 
   // target outline
   const hit=targetBlock();
@@ -690,8 +965,8 @@ function frame(now){
       const a=Math.atan2(player.pos.z-m.g.position.z,player.pos.x-m.g.position.x);
       player.pos.x+=Math.cos(a)*1.6;player.pos.z+=Math.sin(a)*1.6;
       player.vel.y=5;
-      if(hearts<=0)respawn("Night Walker ne pakad liya! 🌙 Wapas spawn par.");
-      else toast("💔 Night Walker ne mara! "+hearts+" hearts bache");
+      if(hearts<=0)respawn("The Night Walker caught you! 🌙 Back to spawn.");
+      else toast("💔 The Night Walker hit you! "+hearts+" hearts left");
     }
   }
   // hearts regen in daytime
@@ -717,6 +992,6 @@ addEventListener("resize",()=>{
   camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
   renderer.setSize(innerWidth,innerHeight);
 });
-camera.position.set(player.pos.x,player.pos.y+1.62,player.pos.z);
+animateHero(0,0,false);updateCamera(0);
 requestAnimationFrame(frame);
 </script></body></html>
