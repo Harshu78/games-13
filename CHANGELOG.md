@@ -7,6 +7,17 @@ Version scheme for every game: **vMAJOR.MINOR.PATCH**
 
 ## Block Builder
 
+### v2.0.1 — Bug-fix patch (2026-12-21)
+- Fix: terrain no longer disappears (chunks never culled/unloaded,
+  camera far 320, fog pushed back, auto-quality never touches terrain).
+- Fix: block outline wraps only the targeted block; block seams fixed.
+- Fix: character visible — third-person back is the default every
+  session; swim/buoyancy corrected.
+- Added: camera cycle First -> Third Back -> Third Front,
+  pinch-to-zoom, FOV 78.
+- Fix: duplicate BAG removed, buttons ~70% size and semi-transparent,
+  EAT moved so it never covers the quest/hint text.
+
 ### v2.0.0 — OG Upgrade (2026-12-20)
 - Upgrade: 64x64 world (was 28x28 island) — snow hill, mountains,
   forest, plains, village, desert, river, lake, 2 caves with ores.
