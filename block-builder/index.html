@@ -4,60 +4,83 @@
 <title>Block Builder</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--btn:clamp(40px,10.5vmin,45px);--jump:calc(var(--btn)*1.18);--gap:7px;--edge:10px;--hot:clamp(42px,11vmin,48px)}
+:root{--u:.75;--edge:8px;
+--btn:calc(64px*var(--u));--btn:min(calc(64px*var(--u)),15.5dvh);
+--jump:calc(68px*var(--u));--jump:min(calc(68px*var(--u)),16.5dvh);
+--gap:calc(8px*var(--u));--gap:min(calc(8px*var(--u)),2dvh);
+--hot:calc(48px*var(--u));--hot:min(calc(48px*var(--u)),11dvh,max(28px,calc((100vw - 340px)/9)));
+--actB:calc(84px*var(--u));--actB:min(calc(84px*var(--u)),21dvh);
+--menuSz:calc(56px*var(--u));--menuSz:min(calc(56px*var(--u)),13dvh);
+--questSz:calc(42px*var(--u));--questSz:min(calc(42px*var(--u)),10.5dvh);
+--joySz:calc(112px*var(--u));--joySz:min(calc(112px*var(--u)),26dvh);
+--slotH:calc(56px*var(--u));--slotH:min(calc(56px*var(--u)),13dvh)}
 html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#87ceeb;touch-action:none;user-select:none;-webkit-user-select:none}
 #game{position:fixed;inset:0}canvas{display:block}
 #cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:20px;text-shadow:0 0 4px #000;pointer-events:none;z-index:5}
 #waterFx{position:fixed;inset:0;background:rgba(20,90,190,.45);z-index:4;pointer-events:none;display:none}
 #fade{position:fixed;inset:0;background:#000;z-index:9;pointer-events:none;opacity:0;transition:opacity .7s}
 .panel{background:rgba(13,24,38,.8);border:2px solid rgba(255,255,255,.35);border-radius:12px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-#hud{position:fixed;top:8px;left:8px;z-index:6;display:flex;gap:8px;align-items:flex-start;color:#fff;text-shadow:0 1px 3px #000;font-weight:800;pointer-events:none;background:rgba(13,24,38,.72);border:2px solid rgba(255,255,255,.3);border-radius:12px;padding:6px}
-#minimap{width:clamp(72px,22vmin,96px);height:clamp(72px,22vmin,96px);border:2px solid rgba(255,255,255,.65);border-radius:10px;background:#2e7fd9;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-#hearts{font-size:15px;letter-spacing:1px;color:#ff5252;line-height:1.15}
-#hunger{font-size:12px;letter-spacing:1px;line-height:1.15}
+#hudTL{position:fixed;top:6px;left:6px;z-index:6;color:#fff;text-shadow:0 1px 3px #000;font-weight:800}
+#dayLine{font-size:calc(14px*var(--u));margin-top:2px;white-space:nowrap}
+#bottomHud{position:fixed;bottom:5px;left:50%;transform:translateX(-50%);z-index:6;display:flex;flex-direction:column;align-items:center;gap:2px}
+#vitals{display:flex;gap:10px;align-items:center;color:#fff;text-shadow:0 1px 3px #000;font-weight:800;line-height:1}
+#minimap{display:block;width:calc(75px*var(--u));height:calc(75px*var(--u));border:2px solid rgba(255,255,255,.65);border-radius:8px;background:#2e7fd9;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:pointer}
+#minimap.big{width:calc(150px*var(--u));height:calc(150px*var(--u))}
+#hearts{font-size:calc(17px*var(--u));letter-spacing:1px;color:#ff5252}
+#hunger{font-size:calc(15px*var(--u));letter-spacing:1px}
 .dim{opacity:.28}.half{opacity:.55}
-#dayinfo{font-size:14px;margin-top:1px}
-#modePill{display:inline-block;background:rgba(0,0,0,.55);border-radius:7px;padding:1px 7px;font-size:12px;margin-top:3px;font-weight:700}
-#toast{position:fixed;top:66px;left:50%;transform:translateX(-50%);background:rgba(13,24,38,.72);color:#fff;padding:7px 14px;border-radius:11px;font-weight:700;font-size:14px;z-index:12;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:min(48vw,420px);border-left:3px solid #ffd23f}
-#prompt{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:7;padding:5px 10px;font-weight:800;font-size:12px;display:none;max-width:min(40vw,420px);text-align:center}
-#prompt button{margin-left:8px;border:0;border-radius:8px;background:#ffd23f;font-weight:900;padding:6px 12px;min-height:40px}
+#modePill{background:rgba(0,0,0,.45);border-radius:6px;padding:0 5px;font-size:calc(13px*var(--u))}
+#toast{position:fixed;top:calc(46px*var(--u));left:50%;transform:translateX(-50%);background:rgba(13,24,38,.72);color:#fff;padding:7px 14px;border-radius:11px;font-weight:700;font-size:14px;z-index:12;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;max-width:min(48vw,420px);border-left:3px solid #ffd23f}
+#prompt{position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:7;padding:4px 10px;font-weight:800;font-size:12px;display:none;max-width:min(46vw,420px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 #rotateHint{display:none;position:fixed;top:42px;left:50%;transform:translateX(-50%);z-index:8;background:rgba(0,0,0,.75);color:#ffd23f;font-weight:800;font-size:14px;padding:8px 16px;border-radius:12px;pointer-events:none;max-width:90vw;text-align:center}
-#quest{position:fixed;top:54px;right:8px;min-height:36px;z-index:6;width:min(200px,36vw);padding:6px 9px;font-size:12px;font-weight:700;cursor:pointer}
+#quest{position:fixed;top:calc(10px + var(--menuSz));right:6px;z-index:6;width:var(--questSz);height:var(--questSz);padding:0;font-size:min(calc(20px*var(--u)),calc(var(--questSz)*.55));font-weight:900;cursor:pointer;text-align:center;line-height:var(--questSz);background:rgba(13,24,38,.6)}
+#quest.open{width:min(200px,36vw);height:auto;padding:6px 9px;font-size:12px;line-height:1.35;text-align:left}
 #quest b{color:#ffd23f}#quest .prog{float:right;color:#e3f0ff}
-#hotbar{position:fixed;bottom:6px;left:50%;transform:translateX(-50%);display:flex;gap:3px;z-index:6;background:rgba(13,24,38,.78);padding:4px;border-radius:11px;border:2px solid rgba(255,255,255,.25)}
-.slot{width:var(--hot);min-width:42px;height:calc(var(--hot) + 14px);border:2px solid rgba(255,255,255,.45);border-radius:7px;background:rgba(255,255,255,.12);color:#fff;font-size:9px;font-weight:800;text-align:center;cursor:pointer;padding-top:1px;line-height:1.05;position:relative;overflow:hidden}
+#hotbar{display:flex;gap:3px;background:rgba(13,24,38,.28);padding:3px;border-radius:10px;border:2px solid rgba(255,255,255,.22)}
+.slot{width:var(--hot);height:var(--slotH);border:2px solid rgba(255,255,255,.4);border-radius:7px;background:rgba(255,255,255,.1);color:#fff;font-size:calc(11px*var(--u));font-weight:800;text-align:center;cursor:pointer;padding-top:1px;line-height:1.05;position:relative;overflow:hidden;text-shadow:0 1px 2px #000}
 .slot.empty{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.2)}
 .slot.sel{border-color:#ffd23f;background:rgba(255,210,63,.3);transform:translateY(-3px)}
 .slot .ic{font-size:calc(var(--hot)*.52);line-height:1.05}
-.slot .cnt{position:absolute;top:0;right:1px;background:rgba(0,0,0,.75);border-radius:6px;padding:0 4px;font-size:11px}
+.slot .cnt{position:absolute;top:0;right:1px;background:rgba(0,0,0,.65);border-radius:6px;padding:0 3px;font-size:calc(13px*var(--u))}
 .slot.sel::after{content:"✓";position:absolute;top:0;left:2px;color:#ffd23f;font-size:12px;font-weight:900}
-#joy{position:fixed;left:var(--edge);bottom:58px;width:clamp(84px,25vmin,98px);height:clamp(84px,25vmin,98px);border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.45);z-index:6}
+#joy{position:fixed;left:var(--edge);bottom:var(--actB);width:var(--joySz);height:var(--joySz);border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.4);z-index:6}
 #knob{position:absolute;left:50%;top:50%;width:44%;height:44%;margin:-22% 0 0 -22%;border-radius:50%;background:rgba(255,255,255,.55)}
-.btn{position:fixed;z-index:6;border:2px solid rgba(255,255,255,.6);background:rgba(13,24,38,.52);color:#fff;font-weight:900;border-radius:50%;width:var(--btn);height:var(--btn);font-size:15px;line-height:1.05;padding:0;text-shadow:0 1px 3px #000}
-.btn small{display:block;font-size:8px;letter-spacing:.4px}
+.btn{position:fixed;z-index:6;border:2px solid rgba(255,255,255,.45);background:rgba(13,24,38,.6);color:#fff;font-weight:900;border-radius:50%;width:var(--btn);height:var(--btn);font-size:min(calc(20px*var(--u)),calc(var(--btn)*.36));line-height:1.05;padding:0;text-shadow:0 1px 3px #000}
+.btn small{display:block;font-size:min(calc(10px*var(--u)),calc(var(--btn)*.22));letter-spacing:.4px}
 .btn:active{background:rgba(122,92,0,.68)}
 .pulse{animation:pulse 1s infinite}@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(255,210,63,.55)}}
-#btnJump{right:var(--edge);bottom:58px;width:var(--jump);height:var(--jump);font-size:19px}
-#btnUse{right:calc(var(--edge) + var(--jump) + var(--gap));bottom:58px;display:none;background:rgba(0,105,120,.55)}
-#btnPlace{right:var(--edge);bottom:calc(58px + var(--jump) + var(--gap))}
-#btnBreak{right:calc(var(--edge) + var(--jump) + var(--gap));bottom:calc(58px + var(--jump) + var(--gap))}
-#btnFly{right:calc(var(--edge) + var(--jump) + var(--gap));bottom:calc(58px + var(--jump) + var(--btn) + var(--gap)*2);display:none}
-#btnDown{right:var(--edge);bottom:calc(58px + var(--jump) + var(--btn) + var(--gap)*2);display:none}
-#btnFly.on{background:rgba(0,105,120,.55)}
-#topBtns{position:fixed;top:8px;right:8px;z-index:6;display:flex;gap:6px}
-.iconBtn{width:40px;height:40px;border-radius:10px;background:rgba(13,24,38,.52);color:#fff;border:2px solid rgba(255,255,255,.55);font-size:16px;font-weight:800;padding:0;line-height:1.05}
-.iconBtn small{display:block;font-size:8px}
+#btnJump{right:var(--edge);bottom:var(--actB);width:var(--jump);height:var(--jump);font-size:min(calc(24px*var(--u)),calc(var(--jump)*.42))}
+#btnUse{right:calc(var(--edge) + var(--jump) + var(--gap));bottom:var(--actB);display:none;background:rgba(0,105,120,.6)}
+#btnPlace{right:var(--edge);bottom:calc(var(--actB) + var(--jump) + var(--gap))}
+#btnBreak{right:calc(var(--edge) + var(--jump) + var(--gap));bottom:calc(var(--actB) + var(--jump) + var(--gap))}
+#btnFly{right:calc(var(--edge) + var(--jump) + var(--gap));bottom:calc(var(--actB) + var(--jump) + var(--btn) + var(--gap)*2);display:none}
+#btnDown{right:var(--edge);bottom:calc(var(--actB) + var(--jump) + var(--btn) + var(--gap)*2);display:none}
+#btnFly.on{background:rgba(0,105,120,.6)}
+#btnMenu{position:fixed;top:6px;right:6px;z-index:7;width:var(--menuSz);height:var(--menuSz);border-radius:10px;background:rgba(13,24,38,.6);color:#fff;border:2px solid rgba(255,255,255,.5);font-size:min(calc(22px*var(--u)),calc(var(--menuSz)*.42));font-weight:900;padding:0;line-height:1.05}
+#btnMenu small{display:block;font-size:min(calc(11px*var(--u)),calc(var(--menuSz)*.26))}
+#menuPanel{position:fixed;top:calc(10px + var(--menuSz));right:6px;z-index:8;width:min(calc(224px + 32px*var(--u)),72vw);padding:7px;display:none;
+max-height:calc(100vh - 16px - var(--menuSz));max-height:calc(100dvh - 16px - var(--menuSz));
+overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#menuPanel *{touch-action:pan-y}
+#menuPanel #uiSlider{touch-action:pan-x}
+#menuPanel #reset{margin-bottom:1px}
+#menuPanel .mBtn{display:block;width:100%;min-height:calc(34px + 8px*var(--u));margin:0 0 5px;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.4);font-size:calc(12.5px + 2px*var(--u));font-weight:850;text-align:left;padding:5px 10px;cursor:pointer}
+#menuPanel label{display:block;font-size:calc(11.5px + 2px*var(--u));font-weight:800;margin:3px 0 1px}
+#uiSlider{width:100%;height:calc(26px + 8px*var(--u))}
+#menuSkins{display:flex;gap:4px;margin:1px 0 4px}
 #overlay{position:fixed;inset:0;z-index:10;background:linear-gradient(rgba(20,40,80,.3),rgba(0,0,0,.55));display:flex;align-items:center;justify-content:center}
-.card{background:rgba(13,24,38,.92);color:#fff;border-radius:20px;padding:18px 24px;text-align:center;max-width:min(94vw,480px);max-height:96vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.5)}
+.card{background:rgba(13,24,38,.92);color:#fff;border-radius:20px;padding:14px 20px;text-align:center;max-width:min(94vw,560px);max-height:96vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.5)}
 .card h1{margin:0 0 4px;font-size:32px;border-bottom:4px solid #ffd23f;display:inline-block;padding-bottom:2px}
 .card p{margin:6px 0;opacity:.94;line-height:1.4;font-size:13px}
 .choiceRow{display:flex;gap:8px;justify-content:center;margin:8px 0}
 .choice{flex:1;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.1);color:#fff;border-radius:12px;padding:9px 4px;font-weight:900;font-size:15px;cursor:pointer}
 .choice small{display:block;font-weight:600;font-size:11px;opacity:.85}
 .choice.sel{border-color:#ffd23f;background:rgba(255,210,63,.28)}
-.swatch{width:46px;height:46px;border-radius:50%;border:3px solid rgba(255,255,255,.5);cursor:pointer;padding:0}
-.swatchWrap{flex:1;font-size:11px;font-weight:800}
-.swatchWrap.sel .swatch{border-color:#ffd23f;box-shadow:0 0 0 3px rgba(255,210,63,.5)}
+.skinPick{flex:1;min-width:0;background:rgba(255,255,255,.08);border:3px solid rgba(255,255,255,.35);border-radius:10px;color:#fff;cursor:pointer;padding:3px 1px 2px;font-size:10px;font-weight:800;line-height:1.15}
+.skinPick canvas{display:block;margin:0 auto;width:27px;height:54px;image-rendering:pixelated}
+.skinPick.sel{border-color:#ffd23f;background:rgba(255,210,63,.25);box-shadow:0 0 0 2px rgba(255,210,63,.45)}
+#menuSkins .skinPick canvas{width:16px;height:32px}
+#menuSkins .skinPick{font-size:8px;padding:2px 0}
 #play{position:sticky;bottom:0;background:linear-gradient(#00707e,#005f6b);color:#fff;border:0;border-radius:14px;padding:13px 44px;font-size:20px;font-weight:900;margin-top:8px;cursor:pointer;box-shadow:0 5px 0 #006978}
 #sheet{position:fixed;top:0;right:0;bottom:0;width:min(340px,88vw);z-index:11;background:rgba(13,24,38,.94);color:#fff;padding:12px;overflow:auto;display:none;border-left:2px solid rgba(255,255,255,.35)}
 #sheet h2{margin:2px 0 8px;font-size:19px}
@@ -76,32 +99,25 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;
 #hurtFx{position:fixed;inset:0;z-index:5;pointer-events:none;opacity:0;transition:opacity .45s;
  background:radial-gradient(ellipse at center,transparent 52%,rgba(200,30,30,.55) 100%)}
 @media (orientation:landscape) and (max-height:500px){
- :root{--btn:clamp(40px,10.5vmin,45px);--hot:clamp(40px,10.5vmin,44px)}
- #quest{width:min(190px,34vw)}
- .card{padding:8px 16px}.choice{padding:5px 4px}.swatch{width:34px;height:34px}
- #minimap{width:clamp(70px,21vmin,92px);height:clamp(70px,21vmin,92px)}
- #joy{bottom:54px}#btnJump,#btnUse{bottom:54px}
- #btnPlace,#btnBreak{bottom:calc(54px + var(--jump) + var(--gap))}
- #btnFly,#btnDown{bottom:calc(54px + var(--jump) + var(--btn) + var(--gap)*2)}
- .card{padding:8px 16px}.card h1{font-size:25px}.card p{font-size:12px;margin:3px 0}
+ .card{padding:8px 16px}.choice{padding:5px 4px}
+ .skinPick canvas{width:24px;height:48px}
+ .card h1{font-size:25px}.card p{font-size:11.5px;margin:3px 0;line-height:1.32}
+ #play{padding:10px 40px;font-size:18px}
 }
 @media (orientation:portrait){
- #rotateHint{display:block}:root{--btn:42px;--hot:40px}
+ #rotateHint{display:block}
  #prompt{max-width:72vw;top:96px}
- #minimap{width:82px;height:82px}#quest{display:none}
- #joy{bottom:64px;width:92px;height:92px}#btnJump,#btnUse{bottom:64px}
- #btnPlace,#btnBreak{bottom:calc(64px + var(--jump) + var(--gap))}
- #btnFly,#btnDown{bottom:calc(64px + var(--jump) + var(--btn) + var(--gap)*2)}
+ #quest{display:none}
 }
 </style></head><body>
 <div id="game"></div><div id="waterFx"></div><div id="hurtFx"></div><div id="fade"></div>
 <div id="cross">+</div>
-<div id="hud"><canvas id="minimap" width="112" height="112"></canvas><div><div id="hearts"></div><div id="hunger"></div><div id="dayinfo">☀️ Day 1</div><span id="modePill">Survival</span></div></div>
+<div id="hudTL"><canvas id="minimap" width="112" height="112" title="Map - tap to enlarge"></canvas><div id="dayLine"><span id="dayinfo">☀️ Day 1</span> <span id="modePill">Survival</span></div></div>
 <div id="toast" aria-live="polite"></div>
-<div id="prompt" class="panel" aria-live="polite"><span id="promptText"></span><button id="promptSkip">Skip</button></div>
+<div id="prompt" class="panel" aria-live="polite" title="Tap to hide"><span id="promptText"></span></div>
 <div id="rotateHint">📱 Best in landscape — rotate your phone sideways.</div>
-<div id="quest" class="panel"></div>
-<div id="hotbar"></div>
+<div id="quest" class="panel" title="Quest - tap to expand">★</div>
+<div id="bottomHud"><div id="vitals"><span id="hearts"></span><span id="hunger"></span></div><div id="hotbar"></div></div>
 <div id="joy"><div id="knob"></div></div>
 <button class="btn" id="btnJump" aria-label="Jump" title="Jump">⬆<small>JUMP</small></button>
 <button class="btn" id="btnBreak" aria-label="Break block" title="Break">⛏<small>BREAK</small></button>
@@ -109,23 +125,24 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;
 <button class="btn" id="btnFly" aria-label="Fly" title="Fly">🪽<small>FLY</small></button>
 <button class="btn" id="btnDown" aria-label="Fly down" title="Fly down">⬇<small>DOWN</small></button>
 <button class="btn" id="btnUse" aria-label="Use" title="Use">✋<small>USE</small></button>
-<div id="topBtns"><button class="iconBtn" id="btnBag" aria-label="Bag and Craft" title="Bag and Craft">🎒<small>Bag</small></button><button class="iconBtn" id="btnSound" aria-label="Music and sound on or off" title="Music and sound">🔊<small>Sound</small></button><button class="iconBtn" id="btnCam" aria-label="Camera third or first person" title="Camera: third / first person">📷<small>Camera</small></button><button class="iconBtn" id="reset" aria-label="Reset world" title="Reset World">↺<small>Reset</small></button></div>
+<button id="btnMenu" aria-label="Menu" title="Menu">☰<small>Menu</small></button>
+<div id="menuPanel" class="panel"><button class="mBtn" id="btnBag">🎒 Bag and Craft</button><button class="mBtn" id="btnSound">🔊 Sound: On</button><button class="mBtn" id="btnCam">📷 Camera: Third back</button><label>🧑 Skin</label><div id="menuSkins"></div><label for="uiSlider">🖥️ Interface size: <span id="uiVal">75%</span></label><input type="range" id="uiSlider" min="60" max="120" step="5" value="75" aria-label="Interface size"><button class="mBtn" id="reset">↺ Reset world</button></div>
 <div id="sheet"></div>
 <div id="overlay"><div class="card">
-<h1>🧱 Block Builder</h1> <span style="font-size:13px;opacity:.85;font-weight:800">v2.0.2</span>
+<h1>🧱 Block Builder</h1> <span style="font-size:13px;opacity:.85;font-weight:800">v2.1.0</span>
 <p>Build, explore and survive in a little block world!<br>Village, forest, snow hill, desert, river and caves.</p>
 <div class="choiceRow">
 <button class="choice" id="modeSurvival">🌿 Survival<small>Hunger, tools, quests</small></button>
 <button class="choice" id="modeCreative">🪽 Creative<small>Unlimited blocks, fly</small></button>
 </div>
-<p><b>Pick your outfit</b></p>
-<div class="choiceRow" id="outfits"></div>
+<p><b>Pick your skin</b></p>
+<div class="choiceRow" id="skins"></div>
 <p class="rotateLine">📱 Best in landscape — rotate your phone sideways.</p>
 <p>🕹️ Joystick: move · Drag: look · Hold ⛏ BREAK · 🧱 PLACE<br>
 ✋ USE opens chests and beds · 🍎 EAT food · 💬 TALK to villagers<br>
-🎒 Bag = items and Craft · 🛏️ Sleep in a bed to skip the night<br>
+☰ Menu = Bag, Craft, Sound, Camera, Skin · 🛏️ Sleep in a bed to skip the night<br>
 ♥ Hearts · 🍗 Hunger (eat to refill) · Map: ◆ village, ■ caves, arrow = you<br>
-📷 Camera button: first / third back / third front · Pinch: zoom<br>
+📷 Camera in Menu: first / third back / third front · Pinch: zoom · Tap map to enlarge<br>
 ⌨️ Desktop: WASD move · Space jump · E use · B bag · 1-9 slots · F fly · C camera · Wheel zoom<br>
 🌙 At night, watch out for the Night Walkers! Switching mode keeps your world and bag.</p>
 <button id="play">▶ Play</button>
@@ -197,20 +214,44 @@ const RECIPES=[
  {out:"glass",n:2,cost:{sand:2,coal:1}},{out:"brick",n:2,cost:{stone:2,coal:1}},
  {out:"bread",n:1,cost:{wheat:3}},{out:"lantern",n:1,cost:{moon_shard:1,stick:1,glass:1}},
 ];
-const OUTFITS=[
- {name:"Teal Explorer",main:0x00acc1,mainCss:"#00acc1",dark:0x00838f,accent:0xffd23f,accentCss:"#ffd23f",pants:0x3949ab,sole:0xff4081,icon:"★",back:"BUILD"},
- {name:"Sunset Runner",main:0xf2792f,mainCss:"#f2792f",dark:0xc85a1a,accent:0xfff3b0,accentCss:"#fff3b0",pants:0x37474f,sole:0x00acc1,icon:"☀",back:"RUN"},
- {name:"Violet Night Owl",main:0x7c4dbd,mainCss:"#7c4dbd",dark:0x5e35a0,accent:0x7fe7d2,accentCss:"#7fe7d2",pants:0x263238,sole:0xffd23f,icon:"☾",back:"EXPLORE"},
+/* SKIN-PAINT-START: 6 original 64x64 skins, classic layout. Paint code
+   uses only fillStyle/fillRect/clearRect so previews can replay it. */
+const SKINS=[
+ {id:"boy",name:"Classic Boy",slim:false,skin:"#FFC98F",skinDark:"#E8A96B",
+  hair:"#6B4226",hairDark:"#4E2E18",eye:"#2E7CD6",top:"#12B5CB",topDark:"#0B8CA3",
+  topLight:"#4FD8EA",accent:"#FFD23F",accent2:"#FFFFFF",pants:"#3B5BFF",
+  pantsDark:"#2B44C4",shoes:"#E63B3B",sole:"#FFFFFF"},
+ {id:"girl",name:"Classic Girl",slim:true,skin:"#FFD3A6",skinDark:"#F0B27E",
+  hair:"#7A3B1E",hairDark:"#552712",eye:"#7C3AED",top:"#FF6B9D",topDark:"#E7548F",
+  topLight:"#FF9DBE",accent:"#22D3EE",accent2:"#FFFFFF",pants:"#7C3AED",
+  pantsDark:"#5F27C4",shoes:"#22D3EE",sole:"#FFFFFF"},
+ {id:"explorer",name:"Explorer",slim:false,skin:"#C98D5F",skinDark:"#A96F42",
+  hair:"#2F2118",hairDark:"#1E150F",eye:"#3E2723",top:"#7CB342",topDark:"#5E8F2E",
+  topLight:"#9CCC65",accent:"#FF8A2A",accent2:"#E63B3B",pants:"#C2A15C",
+  pantsDark:"#9C7F42",shoes:"#A9713F",sole:"#6D4C2F"},
+ {id:"miner",name:"Miner",slim:false,skin:"#E8B07D",skinDark:"#C98A52",
+  hair:"#5D4037",hairDark:"#3E2A20",eye:"#263238",top:"#D93A3A",topDark:"#B02A2A",
+  topLight:"#F06060",accent:"#FFD23F",accent2:"#E8EEF5",pants:"#2E7CD6",
+  pantsDark:"#1F5FA8",shoes:"#6D4C2F",sole:"#4E3421"},
+ {id:"knight",name:"Knight",slim:false,skin:"#FFC98F",skinDark:"#E8A96B",
+  hair:"#3B2A20",hairDark:"#281B13",eye:"#37474F",top:"#C7D2E0",topDark:"#9FB0C4",
+  topLight:"#E8EEF5",accent:"#FFC93F",accent2:"#C62828",pants:"#AEBFD2",
+  pantsDark:"#8498B0",shoes:"#7E93AC",sole:"#FFC93F"},
+ {id:"farmer",name:"Farmer",slim:false,skin:"#F2B880",skinDark:"#D9975C",
+  hair:"#8A5A2B",hairDark:"#66401C",eye:"#4E3421",top:"#4CAF50",topDark:"#388E3C",
+  topLight:"#81C784",accent:"#E63B3B",accent2:"#F5D67B",pants:"#7FB2E5",
+  pantsDark:"#5B8FC9",shoes:"#8A5A33",sole:"#5D3D20"},
 ];
+/* SKIN-PAINT-END */
 const SPAWN={x:30.5,z:38.5,yaw:0,pitch:-0.16};
 
 /* ---- game state (saved in v3) ---- */
 function freshState(){
- return{mode:"survival",outfit:0,hearts:5,hunger:10,day:1,cycleT:14,
+ return{mode:"survival",skin:0,outfit:0,hearts:5,hunger:10,day:1,cycleT:14,
   inv:{berries:2},hotbar:["berries",null,null,null,null,null,null,null,null],selected:0,
   respawn:[SPAWN.x,8,SPAWN.z],fly:false,thirdPerson:true,
   quests:{index:0,counters:{logs:0,bedPlaced:0,torchesPlaced:0,coalCave:0,nights:0,snow:0,desert:0,pickCrafted:0}},
-  tutorial:0,settings:{music:true,sound:true,quality:"auto"}};
+  tutorial:0,settings:{music:true,sound:true,quality:"auto",ui:75}};
 }
 let S=freshState();
 let playing=false,paused=false,elapsed=0,
@@ -962,7 +1003,7 @@ function blobShadow(r){
  m.rotation.x=-Math.PI/2;m.renderOrder=1;return m;
 }
 
-/* ---- hero (original blocky design, 3 outfits, visible third-person) ---- */
+/* ---- hero (original blocky design, 6 skins, visible third-person) ---- */
 const geoCache=new Map(),matCache=new Map();
 function boxGeoC(w,h,d){const k=w+","+h+","+d;
  if(!geoCache.has(k))geoCache.set(k,new THREE.BoxGeometry(w,h,d));return geoCache.get(k);}
@@ -1007,128 +1048,470 @@ function mergedMesh(parts,parent,basic){
  const mesh=new THREE.Mesh(geo,basic?basicVC:lambertVC);
  mesh.castShadow=!basic;mesh.frustumCulled=false;(parent||scene).add(mesh);return mesh;
 }
-const hero=new THREE.Group();scene.add(hero);
-const outfitMats={main:new THREE.MeshLambertMaterial({color:0x00acc1})};
-/* Hero atlas: front/back/face art + outfit solids in one texture, so the
-   whole upper body and each limb merge into single meshes (draw calls).
-   Tiles: 0 front 1 back 2 face 3 main 4 dark 5 skin 6 hair 7 accent
-          8 pants 9 sole 10 white */
-const heroCanvas=makeCanvas(512,384);
-const heroTex=new THREE.CanvasTexture(heroCanvas);
-heroTex.magFilter=THREE.LinearFilter;heroTex.minFilter=THREE.LinearFilter;heroTex.generateMipmaps=false; /* no atlas smear on hero */
-if(THREE.SRGBColorSpace)heroTex.colorSpace=THREE.SRGBColorSpace;
-else if(THREE.sRGBEncoding)heroTex.encoding=THREE.sRGBEncoding;
-const heroMat=new THREE.MeshLambertMaterial({map:heroTex,vertexColors:true});
-function drawOutfit(){
- const o=OUTFITS[S.outfit],g=heroCanvas.getContext("2d");
- const tile=(t,fn)=>{g.save();g.translate((t%4)*128,Math.floor(t/4)*128);
-   g.beginPath();g.rect(0,0,128,128);g.clip();fn();g.restore();};
- const solid=(t,c)=>tile(t,()=>{g.fillStyle=c;g.fillRect(0,0,128,128);});
- tile(0,()=>{ /* hoodie front */
-   g.fillStyle=o.mainCss;g.fillRect(0,0,128,128);
-   g.fillStyle="rgba(0,0,0,.22)";g.fillRect(0,0,128,16);
-   g.fillStyle="#e0f7fa";g.fillRect(61,12,6,116);
-   g.fillStyle=o.accentCss;g.beginPath();g.arc(64,46,14,0,7);g.fill();
-   g.fillStyle=o.mainCss;g.font="bold 18px system-ui";g.textAlign="center";
-   g.fillText(o.icon,64,53);
-   g.strokeStyle="rgba(0,0,0,.3)";g.lineWidth=5;
-   g.beginPath();g.moveTo(26,92);g.lineTo(46,112);g.lineTo(82,112);g.lineTo(102,92);g.stroke();
- });
- tile(1,()=>{ /* hoodie back */
-   g.fillStyle=o.mainCss;g.fillRect(0,0,128,128);
-   g.fillStyle=o.accentCss;g.fillRect(0,30,128,15);
-   g.fillStyle="#ffffff";g.font="bold 20px system-ui";g.textAlign="center";
-   g.fillText(o.back,64,82);
- });
- tile(2,()=>{ /* face */
-   g.fillStyle="#ffd9a0";g.fillRect(0,0,128,128);g.fillStyle="#263238";
-   g.beginPath();g.ellipse(42,56,8,13,0,0,7);g.fill();
-   g.beginPath();g.ellipse(86,56,8,13,0,0,7);g.fill();
-   g.fillStyle="#ffffff";
-   g.beginPath();g.arc(45,50,3,0,7);g.fill();
-   g.beginPath();g.arc(89,50,3,0,7);g.fill();
-   g.strokeStyle="#263238";g.lineWidth=6;g.lineCap="round";
-   g.beginPath();g.arc(64,76,20,0.25*Math.PI,0.75*Math.PI);g.stroke();
-   g.fillStyle="rgba(255,105,135,0.55)";
-   g.beginPath();g.ellipse(24,84,11,7,0,0,7);g.fill();
-   g.beginPath();g.ellipse(104,84,11,7,0,0,7);g.fill();
- });
- solid(3,o.mainCss);
- solid(4,"#"+o.dark.toString(16).padStart(6,"0"));
- solid(5,"#ffd9a0");solid(6,"#5d4037");solid(7,o.accentCss);
- solid(8,"#"+o.pants.toString(16).padStart(6,"0"));
- solid(9,"#"+o.sole.toString(16).padStart(6,"0"));
- solid(10,"#ffffff");
- heroTex.needsUpdate=true;
- outfitMats.main.color.setHex(o.main);
- if(typeof fpSleeve!=="undefined")fpSleeve.material=outfitMats.main;
+/* SKIN-PAINT-START: procedural paint, classic 64x64 regions.
+   Box net origin(u,v) dims(w,h,d): Top(u+d,v,w,d) Bottom(u+d+w,v,w,d)
+   SideA/left(u,v+d,d,h) Front(u+d,v+d,w,h) SideB/right(u+d+w,v+d,d,h)
+   Back(u+2d+w,v+d,w,h). Faces painted as seen from outside, front +Z.
+   Only fillStyle/fillRect/clearRect: previews replay this exact code. */
+const SKIN_FACES=["top","bottom","left","front","right","back"];
+const REG={head:[0,0,8,8,8],headOv:[32,0,8,8,8],torso:[16,16,8,12,4],
+ torsoOv:[16,32,8,12,4],legR:[0,16,4,12,4],legROv:[0,32,4,12,4],
+ legL:[16,48,4,12,4],legLOv:[0,48,4,12,4]};
+function armReg(side,ov,slim){
+ const u=side>0?(ov?40:40):(ov?48:32),v=side>0?(ov?32:16):48;
+ return[u,v,slim?3:4,12,4];
 }
-function mergeAtlas(parts,parent){
- const pos=[],nor=[],uvs=[],col=[],ind=[];let off=0;
- const shades=[0.88,0.88,1,0.6,0.95,0.8];
- for(const pt of parts){
-   const g=new THREE.BoxGeometry(pt[0],pt[1],pt[2]);
-   const m=new THREE.Matrix4().compose(
-     new THREE.Vector3(pt[5]||0,pt[6]||0,pt[7]||0),
-     new THREE.Quaternion().setFromEuler(new THREE.Euler(pt[8]||0,pt[9]||0,pt[10]||0)),
-     new THREE.Vector3(1,1,1));
-   g.applyMatrix4(m);
-   const pa=g.attributes.position,na=g.attributes.normal,ua=g.attributes.uv;
-   for(let i=0;i<pa.count;i++){
-     const face=Math.floor(i/4),t=pt[4][face];
-     pos.push(pa.getX(i),pa.getY(i),pa.getZ(i));
-     nor.push(na.getX(i),na.getY(i),na.getZ(i));
-     uvs.push(((t%4)+0.02+ua.getX(i)*0.96)/4,
-       ((2-Math.floor(t/4))+0.02+ua.getY(i)*0.96)/3);
-     const sh=shades[face];col.push(sh,sh,sh);
-   }
-   const ia=g.index.array;
-   for(let i=0;i<ia.length;i++)ind.push(ia[i]+off);
-   off+=pa.count;
+function skinFaceRect(reg,face){
+ const u=reg[0],v=reg[1],w=reg[2],h=reg[3],d=reg[4];
+ if(face==="top")return[u+d,v,w,d];
+ if(face==="bottom")return[u+d+w,v,w,d];
+ if(face==="left")return[u,v+d,d,h];
+ if(face==="front")return[u+d,v+d,w,h];
+ if(face==="right")return[u+d+w,v+d,d,h];
+ return[u+2*d+w,v+d,w,h]; /* back */
+}
+function sRect(g,reg,face,x,y,w,h,c){
+ const r=skinFaceRect(reg,face);g.fillStyle=c;g.fillRect(r[0]+x,r[1]+y,w,h);
+}
+function sFill(g,reg,face,c){
+ const r=skinFaceRect(reg,face);sRect(g,reg,face,0,0,r[2],r[3],c);
+}
+function sPix(g,reg,face,x,y,c){sRect(g,reg,face,x,y,1,1,c);}
+function sRows(g,reg,face,y0,y1,c){ /* inclusive rows, full face width */
+ const r=skinFaceRect(reg,face);sRect(g,reg,face,0,y0,r[2],y1-y0+1,c);
+}
+function sAllRows(g,reg,y0,y1,c){
+ for(const f of["left","front","right","back"])sRows(g,reg,f,y0,y1,c);
+}
+function paintHead(g,def){
+ const R=REG.head,id=def.id;
+ for(const f of SKIN_FACES)sFill(g,R,f,def.skin);
+ sFill(g,R,"top",def.hair);
+ sFill(g,R,"bottom",def.skinDark);
+ /* hair: back + sides (girl long, hat skins shorter) */
+ const backRows=id==="girl"?7:(id==="knight"?3:6);
+ const sideRows=id==="girl"?6:(id==="explorer"||id==="farmer"||id==="knight")?2:3;
+ sRows(g,R,"back",0,backRows,def.hair);
+ sRows(g,R,"back",backRows,backRows,def.hairDark);
+ for(const f of["left","right"]){
+   sRows(g,R,f,0,sideRows,def.hair);
+   sRows(g,R,f,sideRows,sideRows,def.hairDark);
+   if(id==="miner")sRows(g,R,f,5,7,def.hair); /* beard sides */
  }
+ /* face: fringe rows 0-1, brows row 2, eyes rows 3-4, nose 5, mouth 6 */
+ sRows(g,R,"front",0,1,def.hair);
+ sPix(g,R,"front",2,1,def.hairDark);sPix(g,R,"front",5,1,def.hairDark);
+ sRect(g,R,"front",1,2,2,1,def.hairDark);
+ sRect(g,R,"front",5,2,2,1,def.hairDark);
+ /* eyes x1-2 / x5-6: white + pupil + glint */
+ sPix(g,R,"front",1,3,"#FFFFFF");sPix(g,R,"front",2,3,"#263238");
+ sPix(g,R,"front",5,3,"#263238");sPix(g,R,"front",6,3,"#FFFFFF");
+ sPix(g,R,"front",1,4,def.eye);sPix(g,R,"front",2,4,"#FFFFFF");
+ sPix(g,R,"front",5,4,"#FFFFFF");sPix(g,R,"front",6,4,def.eye);
+ if(id==="girl"){sPix(g,R,"front",0,3,"#263238");sPix(g,R,"front",7,3,"#263238");}
+ sRect(g,R,"front",3,5,2,1,def.skinDark); /* nose */
+ sPix(g,R,"front",0,5,"#FF9DBE");sPix(g,R,"front",7,5,"#FF9DBE"); /* blush */
+ if(id==="farmer"){ /* freckles + grin */
+   for(const x of[1,6])sPix(g,R,"front",x,5,"#B06A35");
+   sRect(g,R,"front",2,6,4,1,"#7A3B1E");
+   sRect(g,R,"front",3,6,2,1,"#FFFFFF");
+ }else if(id==="miner"){ /* beard around mouth */
+   sRows(g,R,"front",5,7,def.hair);
+   sRect(g,R,"front",3,5,2,1,def.skinDark);
+   sRect(g,R,"front",3,6,2,1,"#7A3B1E");
+   sPix(g,R,"front",0,5,"#FF9DBE");sPix(g,R,"front",7,5,"#FF9DBE");
+ }else if(id==="girl"){
+   sRect(g,R,"front",3,6,2,1,"#E7548F");
+ }else{
+   sRect(g,R,"front",3,6,2,1,"#B0552F");
+ }
+ /* overlay: hair volume / headband, alphaTest layer */
+ const O=REG.headOv;
+ if(id==="knight"){ /* silver brow band under the plume */
+   sRows(g,O,"front",0,1,def.top);
+   sRows(g,O,"front",1,1,def.accent);
+   for(const f of["left","right","back"])sRows(g,O,f,0,1,def.topDark);
+   sFill(g,O,"top",def.top);
+ }else if(id==="miner"||id==="explorer"||id==="farmer"){
+   /* hat extras cover the top; overlay is just sideburns */
+   for(const f of["left","right"])sRows(g,O,f,2,3,def.hair);
+   sRows(g,O,"back",0,2,def.hair);
+ }else{
+   sFill(g,O,"top",def.hair);
+   sRows(g,O,"front",0,0,def.hair);
+   sPix(g,O,"front",1,1,def.hair);sPix(g,O,"front",6,1,def.hair);
+   const ovSide=id==="girl"?5:2,ovBack=id==="girl"?6:4;
+   for(const f of["left","right"])sRows(g,O,f,0,ovSide,def.hair);
+   sRows(g,O,"back",0,ovBack,def.hair);
+   sRows(g,O,"back",ovBack,ovBack,def.hairDark);
+ }
+}
+function paintTorso(g,def){
+ const R=REG.torso,id=def.id;
+ for(const f of SKIN_FACES)sFill(g,R,f,def.top);
+ for(const f of["left","right"])sFill(g,R,f,def.topDark);
+ sFill(g,R,"top",def.topDark);
+ sRect(g,R,"top",2,1,4,2,def.skin); /* neck opening */
+ sFill(g,R,"bottom",def.pantsDark);
+ const F="front",B="back";
+ for(const f of[F,B]){sRect(g,R,f,0,0,1,12,def.topDark);sRect(g,R,f,7,0,1,12,def.topDark);}
+ if(id==="boy"){
+   sRows(g,R,F,0,0,def.topDark);
+   /* yellow star */
+   const star=[[3,1],[4,1],[3,2],[4,2],[1,3],[2,3],[3,3],[4,3],[5,3],[6,3],
+     [2,4],[3,4],[4,4],[5,4],[2,5],[3,5],[4,5],[5,5],[1,6],[2,6],[5,6],[6,6]];
+   for(const p of star)sPix(g,R,F,p[0],p[1],def.accent);
+   sRect(g,R,F,2,9,4,1,def.topDark); /* pocket line */
+   /* bright back: yellow stripe + diamond */
+   sRows(g,R,B,2,3,def.accent);
+   const dia=[[3,4],[4,4],[2,5],[5,5],[1,6],[3,6],[4,6],[6,6],[2,7],[5,7],[3,8],[4,8]];
+   for(const p of dia)sPix(g,R,B,p[0],p[1],def.accent);
+   sRows(g,R,B,10,10,def.topLight);
+ }else if(id==="girl"){
+   sRows(g,R,F,0,0,def.accent2);
+   /* cyan heart motif */
+   const heart=[[1,3],[2,3],[5,3],[6,3],[1,4],[2,4],[3,4],[4,4],[5,4],[6,4],
+     [2,5],[3,5],[4,5],[5,5],[3,6],[4,6]];
+   for(const p of heart)sPix(g,R,F,p[0],p[1],def.accent);
+   sRows(g,R,F,11,11,def.accent2);
+   /* cyan bow on the back */
+   const bow=[[1,2],[2,2],[5,2],[6,2],[2,3],[3,3],[4,3],[5,3],
+     [1,4],[2,4],[5,4],[6,4],[3,5],[4,5]];
+   for(const p of bow)sPix(g,R,B,p[0],p[1],def.accent);
+   sPix(g,R,B,3,3,def.accent2);sPix(g,R,B,4,3,def.accent2);
+   sRows(g,R,B,9,9,def.accent);
+   sRows(g,R,B,11,11,def.accent2);
+ }else if(id==="explorer"){
+   /* orange scarf + diagonal strap, front and back */
+   sAllRows(g,R,0,1,def.accent);
+   for(let i=0;i<6;i++){sPix(g,R,F,i,3+i,def.accent);sPix(g,R,F,i+1,3+i,def.accent);}
+   for(let i=0;i<6;i++){sPix(g,R,B,7-i,3+i,def.accent);sPix(g,R,B,6-i,3+i,def.accent);}
+   sRect(g,R,F,5,8,2,2,def.topDark); /* pocket */
+   sRows(g,R,F,11,11,def.topDark);sRows(g,R,B,11,11,def.topDark);
+ }else if(id==="miner"){
+   /* red plaid shirt over blue overalls */
+   for(const f of[F,B]){
+     for(const x of[1,4,6])sRect(g,R,f,x,0,1,12,def.topDark);
+     for(const y of[2,5])sRows(g,R,f,y,y,def.topLight);
+   }
+   sRect(g,R,F,2,5,4,7,def.pants); /* overall bib */
+   sRect(g,R,F,3,7,2,2,def.pantsDark);
+   sPix(g,R,F,2,5,def.accent);sPix(g,R,F,5,5,def.accent);
+   sRect(g,R,B,1,0,1,6,def.pants);sRect(g,R,B,6,0,1,6,def.pants);
+   sRows(g,R,B,6,6,def.accent2); /* reflective stripe */
+   sRows(g,R,B,7,7,def.accent);
+   sRows(g,R,B,8,11,def.pants);
+ }else if(id==="knight"){
+   for(const f of[F,B]){
+     sRows(g,R,f,0,0,def.topDark);
+     sRect(g,R,f,0,0,1,12,def.topDark);sRect(g,R,f,7,0,1,12,def.topDark);
+     sRows(g,R,f,10,11,def.accent2); /* belt */
+     sRect(g,R,f,3,10,2,2,def.accent);
+   }
+   /* gold emblem shield */
+   const emb=[[3,2],[4,2],[2,3],[3,3],[4,3],[5,3],[2,4],[3,4],[4,4],[5,4],
+     [3,5],[4,5],[3,6],[4,6]];
+   for(const p of emb)sPix(g,R,F,p[0],p[1],def.accent);
+   sPix(g,R,F,3,3,def.accent2);sPix(g,R,F,4,4,def.accent2);
+   sRows(g,R,B,3,3,def.accent);
+   sRect(g,R,B,3,4,2,6,def.accent2); /* crimson panel under cape */
+ }else if(id==="farmer"){
+   for(const f of[F,B]){
+     for(const x of[1,4,6])sRect(g,R,f,x,0,1,12,def.topDark);
+     for(const y of[2,5,8])sRows(g,R,f,y,y,def.topLight);
+   }
+   sRect(g,R,F,2,6,4,6,def.pants); /* light overall bib */
+   sRect(g,R,F,1,3,1,3,def.pants);sRect(g,R,F,6,3,1,3,def.pants);
+   sPix(g,R,F,1,6,def.accent);sPix(g,R,F,6,6,def.accent);
+   sRect(g,R,F,3,8,2,2,def.pantsDark);
+   sRect(g,R,B,1,2,1,10,def.pants);sRect(g,R,B,6,2,1,10,def.pants);
+   sRows(g,R,B,10,11,def.pants);
+   sPix(g,R,B,3,5,def.accent);sPix(g,R,B,4,5,def.accent);
+ }
+ /* torso overlay: jacket edges, scarf, trim (sparse, alphaTest) */
+ const O=REG.torsoOv;
+ if(id==="boy"){
+   sRows(g,O,B,0,2,def.topDark); /* hood */
+   sRect(g,O,F,0,8,1,3,def.topDark);sRect(g,O,F,7,8,1,3,def.topDark);
+   sRows(g,O,F,10,10,def.topDark);
+ }else if(id==="girl"){
+   sRect(g,O,F,0,0,1,12,def.accent2);sRect(g,O,F,7,0,1,12,def.accent2);
+   sRows(g,O,B,0,0,def.accent2);
+ }else if(id==="explorer"){
+   sAllRows(g,O,0,0,def.accent);
+   sRect(g,O,F,0,2,1,10,def.topDark);sRect(g,O,F,7,2,1,10,def.topDark);
+ }else if(id==="miner"){
+   sRect(g,O,F,1,0,1,5,def.pants);sRect(g,O,F,6,0,1,5,def.pants);
+ }else if(id==="knight"){
+   sRows(g,O,F,1,1,def.accent);sRows(g,O,B,1,1,def.accent);
+   for(const f of["left","right"])sRows(g,O,f,0,1,def.topDark);
+ }else if(id==="farmer"){
+   sRect(g,O,F,1,0,1,3,def.pants);sRect(g,O,F,6,0,1,3,def.pants);
+   sRows(g,O,B,0,0,def.accent); /* bandana knot line */
+ }
+}
+function paintArm(g,def,side){
+ const R=armReg(side,false,def.slim),O=armReg(side,true,def.slim),id=def.id;
+ const sleeve=id==="girl"?3:(id==="knight"?9:(id==="miner"?7:5));
+ const hand=id==="miner"?"#8A6A45":(id==="knight"?def.topDark:def.skin);
+ for(const f of SKIN_FACES)sFill(g,R,f,def.skin);
+ sAllRows(g,R,0,sleeve,def.top);
+ for(const f of["left","right"])sRows(g,R,f,0,sleeve,def.topDark);
+ if(id==="miner"||id==="farmer") /* plaid sleeves */
+   for(const f of["front","back"])for(const y of[2,5])sRows(g,R,f,y,y,def.topLight);
+ if(id==="knight")sAllRows(g,R,8,8,def.accent); /* gauntlet cuff */
+ sAllRows(g,R,10,11,hand);
+ sFill(g,R,"top",def.top);
+ sFill(g,R,"bottom",hand);
+ /* overlay cuff at sleeve edge */
+ sAllRows(g,O,sleeve,sleeve,id==="knight"?def.accent:def.accent);
+ for(const f of["front","back"]){sRect(g,R,f,0,0,1,sleeve+1,def.topDark);
+   sRect(g,R,f,(def.slim?2:3),0,1,sleeve+1,def.topDark);}
+}
+function paintLeg(g,def,side){
+ const R=side>0?REG.legR:REG.legL,O=side>0?REG.legROv:REG.legLOv,id=def.id;
+ const shoeTop=id==="girl"?10:9;
+ for(const f of SKIN_FACES)sFill(g,R,f,def.pants);
+ for(const f of["left","right"])sFill(g,R,f,def.pantsDark);
+ if(id==="knight"){
+   sRect(g,R,"front",1,5,2,2,def.accent); /* knee plate */
+   sAllRows(g,R,8,8,def.accent);
+ }
+ if(id==="miner")sAllRows(g,R,7,7,def.accent2); /* reflective stripe */
+ if(id==="farmer")sAllRows(g,R,8,8,def.pantsDark); /* cuff */
+ if(id==="girl")sAllRows(g,R,8,8,def.accent);
+ sAllRows(g,R,shoeTop,11,def.shoes);
+ sRows(g,R,"front",11,11,def.sole);
+ for(const f of["left","right","back"])sRows(g,R,f,11,11,def.sole);
+ sFill(g,R,"top",def.pants);
+ sFill(g,R,"bottom",def.sole);
+ for(const f of["front","back"]){sRect(g,R,f,0,0,1,shoeTop,def.pantsDark);
+   sRect(g,R,f,3,0,1,shoeTop,def.pantsDark);} /* leg separation */
+ if(id==="miner")sAllRows(g,R,7,7,def.accent2); /* stripe wraps over edges */
+ if(id==="knight")sAllRows(g,R,8,8,def.accent);
+ if(id==="knight")sRect(g,O,"front",0,4,4,1,def.topDark);
+}
+function paintSkin(i,canvas){
+ const def=SKINS[i],g=canvas.getContext("2d");
+ g.clearRect(0,0,64,64);
+ paintHead(g,def);paintTorso(g,def);
+ paintArm(g,def,1);paintArm(g,def,-1);
+ paintLeg(g,def,1);paintLeg(g,def,-1);
+ return canvas;
+}
+/* SKIN-PAINT-END */
+/* Hero: Minecraft-style model, pixel unit PX=1.8/32, height 32PX=1.8,
+   front +Z, feet y=0, armR +X. Head 8x8x8 pivot neck 24PX centre +4PX;
+   torso 8x12x4 own group pivot hip 12PX centre +6PX; arms 4x12x4
+   (girl slim 3x12x4) shoulder (+-6.25PX classic / +-5.75PX slim, 22PX)
+   centre -4PX; legs 4x12x4 hip (+-2PX,12PX) centre -6PX. Overlay layer
+   inflated (head 9^3, torso/limbs +0.5PX per dim), alphaTest 0.5.
+   No vertex shade multipliers: every hero face is full brightness. */
+const PX=1.8/32;
+const hero=new THREE.Group();scene.add(hero);
+const skinCanvases=SKINS.map((s,i)=>paintSkin(i,makeCanvas(64,64)));
+const skinTextures=skinCanvases.map(c=>{
+ const t=new THREE.CanvasTexture(c);
+ t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestFilter;
+ t.generateMipmaps=false;
+ if(THREE.SRGBColorSpace)t.colorSpace=THREE.SRGBColorSpace;
+ else if(THREE.sRGBEncoding)t.encoding=THREE.sRGBEncoding;
+ return t;
+});
+window.__skinCanvases=skinCanvases;
+const heroMats=[];
+function heroLambert(opts){
+ const m=new THREE.MeshLambertMaterial(Object.assign(
+   {emissive:0x303030,emissiveIntensity:1},opts));
+ heroMats.push(m);return m;
+}
+const heroBaseMat=heroLambert({map:skinTextures[0]});
+const heroOverlayMat=heroLambert({map:skinTextures[0],alphaTest:0.5});
+const extraMatCache=new Map();
+function extraMat(color){
+ if(!extraMatCache.has(color))
+   extraMatCache.set(color,heroLambert({color:parseInt(color.slice(1),16)}));
+ return extraMatCache.get(color);
+}
+const lampMat=new THREE.MeshBasicMaterial({color:0xfff3b0});
+/* custom box geometry with per-face UVs into a classic skin region;
+   geo dims in pixels (may be inflated for overlay), reg gives UV rects */
+function skinBoxGeo(gw,gh,gd,reg){
+ const x=gw/2,y=gh/2,z=gd/2;
+ const faces=[
+  ["top",[[-x,y,z],[x,y,z],[x,y,-z],[-x,y,-z]],[0,1,0]],
+  ["bottom",[[-x,-y,-z],[x,-y,-z],[x,-y,z],[-x,-y,z]],[0,-1,0]],
+  ["left",[[-x,-y,-z],[-x,-y,z],[-x,y,z],[-x,y,-z]],[-1,0,0]],
+  ["front",[[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]],[0,0,1]],
+  ["right",[[x,-y,z],[x,-y,-z],[x,y,-z],[x,y,z]],[1,0,0]],
+  ["back",[[x,-y,-z],[-x,-y,-z],[-x,y,-z],[x,y,-z]],[0,0,-1]],
+ ];
+ const pos=[],nor=[],uvs=[],ind=[];
+ faces.forEach((fc,fi)=>{
+   const r=skinFaceRect(reg,fc[0]);
+   const u0=r[0]/64,u1=(r[0]+r[2])/64;
+   const v1=1-r[1]/64,v0=1-(r[1]+r[3])/64;
+   const uv=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
+   fc[1].forEach((c,ci)=>{
+     pos.push(c[0]*PX,c[1]*PX,c[2]*PX);
+     nor.push(fc[2][0],fc[2][1],fc[2][2]);
+     uvs.push(uv[ci][0],uv[ci][1]);
+   });
+   const o=fi*4;ind.push(o,o+1,o+2,o,o+2,o+3);
+ });
  const geo=new THREE.BufferGeometry();
  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
  geo.setAttribute("normal",new THREE.Float32BufferAttribute(nor,3));
  geo.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
- geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
  geo.setIndex(ind);
- const mesh=new THREE.Mesh(geo,heroMat);
- mesh.castShadow=true;mesh.frustumCulled=false;(parent||hero).add(mesh);return mesh;
+ return geo;
 }
-const SOLID_T=t=>[t,t,t,t,t,t];
-const headMesh=new THREE.Group();headMesh.position.set(0,1.47,0);hero.add(headMesh);
-const upperMesh=mergeAtlas([
- [0.74,0.82,0.44,[3,3,4,4,0,1],0,-0.41,0],                 /* torso */
- [0.5,0.24,0.16,SOLID_T(4),0,0.05,-0.26],                  /* hood */
- [0.64,0.64,0.64,[5,5,5,5,2,5],0,0.33,0],                  /* head */
- [0.7,0.24,0.7,SOLID_T(6),0,0.71,-0.02],
- [0.7,0.42,0.18,SOLID_T(6),0,0.51,-0.27],
- [0.14,0.4,0.62,SOLID_T(6),-0.34,0.49,0],
- [0.14,0.4,0.62,SOLID_T(6),0.34,0.49,0],
- [0.7,0.16,0.2,SOLID_T(6),0,0.61,0.27],
- [0.2,0.3,0.2,SOLID_T(6),-0.18,0.91,0.08,0,0,0.35],
- [0.2,0.36,0.2,SOLID_T(6),0.1,0.95,-0.05,0,0,-0.2],
- [0.18,0.26,0.18,SOLID_T(6),0.3,0.87,0.14,0,0,-0.5],
-],headMesh);
-function makeHeroArm(side){
- const g=new THREE.Group();g.position.set(0.5*side,1.4,0);hero.add(g);
- mergeAtlas([
-   [0.27,0.52,0.27,SOLID_T(3),0,-0.26,0],
-   [0.29,0.12,0.29,SOLID_T(7),0,-0.5,0],
-   [0.24,0.26,0.24,SOLID_T(5),0,-0.68,0]],g);
- return g;
+function skinPart(parent,reg,ovReg,dims,ovDims,yCentrePx){
+ for(const pair of[[reg,dims,heroBaseMat],[ovReg,ovDims,heroOverlayMat]]){
+   const m=new THREE.Mesh(skinBoxGeo(pair[1][0],pair[1][1],pair[1][2],pair[0]),pair[2]);
+   m.position.y=yCentrePx*PX;m.castShadow=true;m.frustumCulled=false;
+   parent.add(m);
+ }
 }
-const armL=makeHeroArm(-1),armR=makeHeroArm(1);
-function makeHeroLeg(side){
- const g=new THREE.Group();g.position.set(0.2*side,0.68,0);hero.add(g);
- mergeAtlas([
-   [0.31,0.5,0.31,SOLID_T(8),0,-0.25,0],
-   [0.33,0.16,0.46,SOLID_T(10),0,-0.6,0.06],
-   [0.34,0.07,0.47,SOLID_T(9),0,-0.66,0.06]],g);
- return g;
+/* solid extra box, dims/position in pixels relative to the part pivot */
+function boxP(parent,w,h,d,color,x,y,z,opts){
+ opts=opts||{};
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w*PX,h*PX,d*PX),
+   opts.basic?lampMat:extraMat(color));
+ m.position.set(x*PX,y*PX,z*PX);
+ if(opts.rx)m.rotation.x=opts.rx;
+ if(opts.rz)m.rotation.z=opts.rz;
+ m.castShadow=!opts.basic;m.frustumCulled=false;parent.add(m);return m;
 }
-const legL=makeHeroLeg(-1),legR=makeHeroLeg(1);
-hero.scale.setScalar(0.72);scene.add(hero);
+const headGroup=new THREE.Group();headGroup.position.set(0,24*PX,0);hero.add(headGroup);
+const torsoGroup=new THREE.Group();torsoGroup.position.set(0,12*PX,0);hero.add(torsoGroup);
+function limbGroup(xPx,yPx){
+ const g=new THREE.Group();g.position.set(xPx*PX,yPx*PX,0);hero.add(g);return g;
+}
+const armL=limbGroup(-6.25,22),armR=limbGroup(6.25,22);
+const legL=limbGroup(-2,12),legR=limbGroup(2,12);
+const headParts=new THREE.Group();headGroup.add(headParts);
+const torsoParts=new THREE.Group();torsoGroup.add(torsoParts);
+const armLParts=new THREE.Group();armL.add(armLParts);
+const armRParts=new THREE.Group();armR.add(armRParts);
+const legLParts=new THREE.Group();legL.add(legLParts);
+const legRParts=new THREE.Group();legR.add(legRParts);
+let fpArmGroup=null; /* assigned with the first-person hand below */
+function clearParts(g){
+ for(let i=g.children.length-1;i>=0;i--){
+   const c=g.children[i];g.remove(c);
+   if(c.geometry)c.geometry.dispose();
+ }
+}
+function addExtras(def){
+ const id=def.id;
+ if(id==="boy"){
+   boxP(torsoParts,6,3,1.6,def.topDark,0,10.8,-2.6); /* hood */
+ }else if(id==="girl"){
+   boxP(headParts,3,11,2,def.hair,0,0.5,-5); /* ponytail */
+   boxP(headParts,3.4,1.6,2.4,def.accent,0,5.2,-5); /* cyan tie */
+   boxP(torsoParts,10,4,6,def.topDark,0,0.5,0); /* skirt */
+   boxP(torsoParts,10.2,0.9,6.2,"#FFFFFF",0,-1.3,0); /* white hem */
+ }else if(id==="explorer"){
+   boxP(headParts,12,1,12,"#C2A15C",0,7.6,0); /* hat brim */
+   boxP(headParts,8.6,3.4,8.6,"#C2A15C",0,9.4,0); /* crown */
+   boxP(headParts,8.8,1,8.8,def.accent,0,8.2,0); /* hat band */
+   boxP(torsoParts,7,9,3.5,"#D93A3A",0,6,-3.75); /* backpack */
+   boxP(torsoParts,7.3,2.6,3.8,"#B02A2A",0,9.6,-3.75); /* flap */
+   boxP(torsoParts,4.6,3.6,0.8,"#FF8A2A",0,4.2,-5.7); /* pocket */
+   const roll=new THREE.Mesh(
+     new THREE.CylinderGeometry(1.1*PX,1.1*PX,7.4*PX,10),extraMat(def.accent));
+   roll.rotation.z=Math.PI/2;roll.position.set(0,11.6*PX,-3.75*PX);
+   roll.castShadow=true;roll.frustumCulled=false;torsoParts.add(roll); /* bedroll */
+ }else if(id==="miner"){
+   boxP(headParts,9.5,4,9.5,"#FFC93F",0,9,0); /* helmet crown */
+   boxP(headParts,11,1,11,"#FFC93F",0,7.2,0); /* brim */
+   boxP(headParts,2,1.2,9.7,"#FF8A2A",0,11.2,0); /* ridge */
+   boxP(headParts,2.4,2.4,1.2,"#7E93AC",0,8.6,5.2); /* lamp housing */
+   boxP(headParts,1.7,1.7,0.5,"#FFF3B0",0,8.6,5.9,{basic:true}); /* lamp */
+ }else if(id==="knight"){
+   boxP(headParts,1.5,4,9,"#C62828",0,10,0); /* plume */
+   boxP(headParts,2,1,9,def.accent,0,8.2,0); /* crest base */
+   for(const arm of[armLParts,armRParts]){
+     boxP(arm,5.5,3,5.5,def.top,0,0.8,0); /* pauldron */
+     boxP(arm,5.7,0.8,5.7,def.accent,0,-0.5,0);
+   }
+   boxP(torsoParts,8,11,0.7,"#C62828",0,6,-2.6,{rx:0.05}); /* cape */
+   boxP(torsoParts,8.1,0.9,0.8,def.accent,0,0.8,-2.75);
+ }else if(id==="farmer"){
+   boxP(headParts,13,1,13,"#F5D67B",0,7.6,0); /* straw brim */
+   boxP(headParts,8.6,3.6,8.6,"#F5D67B",0,9.5,0); /* crown */
+   boxP(headParts,8.8,1.1,8.8,"#E63B3B",0,8.3,0); /* red band */
+ }
+}
+function buildHeroSkin(){
+ const def=SKINS[S.skin],tex=skinTextures[S.skin];
+ heroBaseMat.map=tex;heroOverlayMat.map=tex;
+ heroBaseMat.needsUpdate=true;heroOverlayMat.needsUpdate=true;
+ const shoulder=def.slim?5.75:6.25,armW=def.slim?3:4;
+ armL.position.x=-shoulder*PX;armR.position.x=shoulder*PX;
+ for(const g of[headParts,torsoParts,armLParts,armRParts,legLParts,legRParts])
+   clearParts(g);
+ skinPart(headParts,REG.head,REG.headOv,[8,8,8],[9,9,9],4);
+ skinPart(torsoParts,REG.torso,REG.torsoOv,[8,12,4],[8.5,12.5,4.5],6);
+ skinPart(armLParts,armReg(-1,false,def.slim),armReg(-1,true,def.slim),
+   [armW,12,4],[armW+0.5,12.5,4.5],-4);
+ skinPart(armRParts,armReg(1,false,def.slim),armReg(1,true,def.slim),
+   [armW,12,4],[armW+0.5,12.5,4.5],-4);
+ skinPart(legLParts,REG.legL,REG.legLOv,[4,12,4],[4.5,12.5,4.5],-6);
+ skinPart(legRParts,REG.legR,REG.legROv,[4,12,4],[4.5,12.5,4.5],-6);
+ addExtras(def);
+ if(fpArmGroup){ /* first-person hand from the skin arm texture */
+   clearParts(fpArmGroup);
+   skinPart(fpArmGroup,armReg(1,false,def.slim),armReg(1,true,def.slim),
+     [armW,12,4],[armW+0.5,12.5,4.5],0);
+ }
+}
+function setSkin(i){
+ S.skin=S.outfit=clamp(i|0,0,SKINS.length-1);
+ buildHeroSkin();syncSkinPickers();saveSoon();
+}
+/* front-view thumbnail rendered from the skin texture (+ extra silhouettes);
+   canvas is 18x36 skin pixels, feet at the bottom, hat room at the top */
+function drawSkinThumb(cv,i){
+ const def=SKINS[i],src=skinCanvases[i],g=cv.getContext("2d");
+ cv.width=18;cv.height=36;g.imageSmoothingEnabled=false;
+ g.clearRect(0,0,18,36);
+ const blit=(reg,face,dx,dy)=>{
+   const r=skinFaceRect(reg,face);
+   g.drawImage(src,r[0],r[1],r[2],r[3],dx,dy,r[2],r[3]);
+ };
+ const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h);};
+ const id=def.id;
+ if(id==="knight")rect(2,12,14,13,"#C62828"); /* cape edges */
+ if(id==="explorer"){rect(2,13,2,9,"#D93A3A");rect(14,13,2,9,"#D93A3A");}
+ if(id==="girl")rect(13,6,3,11,def.hair); /* ponytail peek */
+ const armX=def.slim?2:1,armRX=def.slim?13:13;
+ blit(armReg(-1,false,def.slim),"front",armX,12);
+ blit(armReg(-1,true,def.slim),"front",armX,12);
+ blit(armReg(1,false,def.slim),"front",armRX,12);
+ blit(armReg(1,true,def.slim),"front",armRX,12);
+ blit(REG.legL,"front",5,24);blit(REG.legLOv,"front",5,24);
+ blit(REG.legR,"front",9,24);blit(REG.legROv,"front",9,24);
+ blit(REG.torso,"front",5,12);blit(REG.torsoOv,"front",5,12);
+ if(id==="girl"){rect(4,23,10,4,def.topDark);rect(4,26,10,1,"#FFFFFF");}
+ blit(REG.head,"front",5,4);blit(REG.headOv,"front",5,4);
+ if(id==="explorer"){
+   rect(3,3,12,1,"#C2A15C");rect(5,0,8,3,"#C2A15C");rect(5,2,8,1,def.accent);
+ }else if(id==="miner"){
+   rect(4,0,10,4,"#FFC93F");rect(3,4,12,1,"#FFC93F");
+   rect(8,1,2,2,"#FFF3B0");
+ }else if(id==="knight"){
+   rect(8,0,2,4,"#C62828");
+   rect(0,11,5,3,def.top);rect(13,11,5,3,def.top);
+   rect(0,13,5,1,def.accent);rect(13,13,5,1,def.accent);
+ }else if(id==="farmer"){
+   rect(2,3,14,1,"#F5D67B");rect(5,0,8,3,"#F5D67B");rect(5,2,8,1,"#E63B3B");
+ }else if(id==="girl"){
+   rect(13,5,3,2,def.accent); /* ponytail tie */
+ }
+}
+buildHeroSkin();
 const heroBlob=blobShadow(0.55);scene.add(heroBlob);
 /* held item: block cube / tool / food, in hand + first-person */
 function makeHeld(scale){
@@ -1144,12 +1527,12 @@ function makeHeld(scale){
  g.userData={blk,tool,head,blade,food};
  return g;
 }
-const held=makeHeld(1);held.position.set(0,-0.9,0.18);held.rotation.y=0.4;armR.add(held);
+const held=makeHeld(1);held.position.set(0,-9.5*PX,0.5*PX);held.rotation.y=0.4;armR.add(held);
 const fpHand=new THREE.Group();camera.add(fpHand);
-const fpSleeve=new THREE.Mesh(boxGeoC(0.16,0.16,0.42),outfitMats.main);
-fpSleeve.position.set(0.46,-0.44,-0.55);fpSleeve.rotation.x=0.5;fpHand.add(fpSleeve);
-const fpSkin=new THREE.Mesh(boxGeoC(0.15,0.15,0.18),matC(SKIN));
-fpSkin.position.set(0.46,-0.38,-0.72);fpHand.add(fpSkin);
+fpArmGroup=new THREE.Group();
+fpArmGroup.position.set(0.48,-0.46,-0.58);
+fpArmGroup.rotation.set(1.2,0,-0.25);fpArmGroup.scale.setScalar(0.85);
+fpHand.add(fpArmGroup);buildHeroSkin(); /* fills fp arm from skin texture */
 const fpHeld=makeHeld(0.85);fpHeld.position.set(0.46,-0.32,-0.84);fpHeld.rotation.y=0.5;fpHand.add(fpHeld);
 fpHand.visible=false;
 function refreshHeld(){
@@ -1185,7 +1568,8 @@ function animateHero(dt,hSpeed,moving){
  const flash=hurtT>0&&!REDUCED_MOTION&&Math.floor(elapsed*16)%2===0;
  hero.visible=camMode!==0&&!flash;
  if(inWater){const p=Math.sin(elapsed*7);
-   armL.rotation.x=p*0.9;armR.rotation.x=-p*0.9;legL.rotation.x=-p*0.6;legR.rotation.x=p*0.6;
+   armL.rotation.x=p*0.9;armR.rotation.x=-p*0.9;armL.rotation.z=-0.15;armR.rotation.z=0.15;
+   legL.rotation.x=-p*0.6;legR.rotation.x=p*0.6;
  }else if(!player.grounded&&!S.fly){
    armL.rotation.x=-2.4;armR.rotation.x=-2.4;armL.rotation.z=-0.35;armR.rotation.z=0.35;
    legL.rotation.x=0.5;legR.rotation.x=-0.35;
@@ -1196,8 +1580,9 @@ function animateHero(dt,hSpeed,moving){
    armL.rotation.x=br*0.08;armR.rotation.x=-br*0.08;armL.rotation.z=-0.08;armR.rotation.z=0.08;
    legL.rotation.x*=0.8;legR.rotation.x*=0.8;hero.position.y+=br*0.02;
  }
- if(eatT>0){armR.rotation.x=-2.5+Math.sin(elapsed*18)*0.18;headMesh.rotation.x=0.25;}
- else headMesh.rotation.x=0;
+ torsoGroup.rotation.y=moving&&player.grounded?sw*0.09:0;
+ if(eatT>0){armR.rotation.x=-2.5+Math.sin(elapsed*18)*0.18;headGroup.rotation.x=0.25;}
+ else headGroup.rotation.x=clamp(-player.pitch*0.4,-0.55,0.55);
  if(swingT>0){const pr=1-swingT/0.32;
    armR.rotation.x=-2.4*Math.sin(pr*Math.PI);armR.rotation.z=0.15;
    fpHand.position.y=-0.12*Math.sin(pr*Math.PI);
@@ -1625,12 +2010,37 @@ function toast(msg){
 function updateVitals(){
  let h="";for(let i=0;i<5;i++)
    h+=S.hearts>=i+1?"♥":(S.hearts>=i+0.5?"💔":'<span class="dim">♡</span>');
- $("hearts").innerHTML=h+' <span style="color:#fff;font-size:12px">'+S.hearts+"/5</span>";
+ $("hearts").innerHTML=h;
+ $("hearts").title="Hearts "+S.hearts+"/5";
  let f="";for(let i=0;i<5;i++)
    f+=S.hunger>=i*2+2?"🍗":(S.hunger>=i*2+1?'<span class="half">🍗</span>':'<span class="dim">🍗</span>');
- $("hunger").innerHTML=S.mode==="creative"?"":f+' <span style="font-size:12px">'+S.hunger+"/10</span>";
- $("modePill").textContent=S.mode==="creative"?"Creative · Unlimited blocks":"Survival";
+ $("hunger").innerHTML=S.mode==="creative"?"":f;
+ $("hunger").title="Hunger "+S.hunger+"/10";
+ $("modePill").textContent=S.mode==="creative"?"Creative":"Survival";
 }
+/* interface size 60-120%, default 75%: --u scales every HUD size */
+function applyInterface(){
+ S.settings.ui=clamp(Math.round(+S.settings.ui||75),60,120);
+ document.documentElement.style.setProperty("--u",S.settings.ui/100);
+ $("uiSlider").value=S.settings.ui;
+ $("uiVal").textContent=S.settings.ui+"%";
+}
+$("uiSlider").addEventListener("input",e=>{
+ e.stopPropagation();
+ S.settings.ui=clamp(+e.target.value||75,60,120);
+ applyInterface();saveSoon();
+});
+$("uiSlider").addEventListener("pointerdown",e=>e.stopPropagation());
+$("minimap").addEventListener("pointerdown",e=>{
+ e.stopPropagation();$("minimap").classList.toggle("big");drawMinimap();
+});
+function closeMenu(){$("menuPanel").style.display="none";}
+$("btnMenu").addEventListener("pointerdown",e=>{
+ e.preventDefault();e.stopPropagation();initAudio();
+ const el=$("menuPanel");
+ el.style.display=el.style.display==="block"?"none":"block";
+});
+$("menuPanel").addEventListener("pointerdown",e=>e.stopPropagation());
 const QUESTS=[
  {text:"Hold BREAK on 5 logs",prog:()=>Math.min(5,S.quests.counters.logs)+"/5",
   done:()=>S.quests.counters.logs>=5,reward:()=>gain("berries",2)},
@@ -1650,19 +2060,26 @@ const QUESTS=[
  {text:"Survive 3 nights",prog:()=>Math.min(3,S.quests.counters.nights)+"/3",
   done:()=>S.quests.counters.nights>=3,reward:()=>gain("bread",3)},
 ];
-let questExpanded=false; // collapsed one-line card by default (DESIGN)
+let questExpanded=false,questTimer=0; /* small ★ icon; tap expands, auto-hides */
 function renderQuest(){
  const el=$("quest");
  if(S.mode==="creative"){el.style.display="none";return;}
  el.style.display="block";
+ el.classList.toggle("open",questExpanded);
  const i=S.quests.index;
+ if(!questExpanded){el.innerHTML="★";return;}
  if(i>=QUESTS.length){
    el.innerHTML="<b>★ Village Hero</b><br>Free build! Survive Night "+(S.quests.counters.nights+1);
- }else if(questExpanded){
-   el.innerHTML="<b>★ Quests</b> <span class='prog'>"+QUESTS[i].prog()+"</span><br>☐ "+QUESTS[i].text;
- }else el.innerHTML="<b>★</b> "+QUESTS[i].text;
+ }else{
+   el.innerHTML="<b>★ Quest</b> <span class='prog'>"+QUESTS[i].prog()+"</span><br>☐ "+QUESTS[i].text;
+ }
 }
-$("quest").addEventListener("pointerdown",e=>{e.stopPropagation();questExpanded=!questExpanded;renderQuest();});
+$("quest").addEventListener("pointerdown",e=>{
+ e.stopPropagation();questExpanded=!questExpanded;renderQuest();
+ clearTimeout(questTimer);
+ if(questExpanded)questTimer=setTimeout(()=>{
+   questExpanded=false;renderQuest();},5000);
+});
 function checkQuests(){
  if(S.mode!=="survival")return;
  let guard=0;
@@ -2100,7 +2517,7 @@ function saveGame(){
  if(!saveDirty&&playing)return;
  const t0=performance.now();
  try{
-  const data={v:3,gen:GEN_VERSION,seed:SEED,mode:S.mode,outfit:S.outfit,
+  const data={v:3,gen:GEN_VERSION,seed:SEED,mode:S.mode,skin:S.skin,outfit:S.skin,
    edits:packEdits(),
    torchDirs:Object.fromEntries(torchDir),
    player:{x:player.x,y:player.y,z:player.z,yaw:player.yaw,pitch:player.pitch,
@@ -2125,7 +2542,9 @@ function saveGame(){
 function applySaveData(s){
  const fresh=freshState();
  S.mode=s.mode==="creative"?"creative":"survival";
- S.outfit=clamp(s.outfit|0,0,2);
+ S.skin=Number.isFinite(+s.skin)?clamp(s.skin|0,0,SKINS.length-1)
+   :[0,2,1][clamp(s.outfit|0,0,2)]; /* migrate old outfit value */
+ S.outfit=S.skin;
  if(s.inv&&typeof s.inv==="object"){S.inv={};
    for(const k in s.inv)if(isItem(k))S.inv[k]=clamp(s.inv[k]|0,0,999);}
  if(Array.isArray(s.hotbar))S.hotbar=s.hotbar.slice(0,9)
@@ -2142,7 +2561,8 @@ function applySaveData(s){
  S.tutorial=s.tutorial|0;
  if(s.settings){S.settings.music=s.settings.music!==false;
    S.settings.sound=s.settings.sound!==false;
-   S.settings.quality=s.settings.quality==="auto"?"auto":"auto";}
+   S.settings.quality=s.settings.quality==="auto"?"auto":"auto";
+   S.settings.ui=clamp(Math.round(+s.settings.ui||75),60,120);}
  if(s.player){
    player.x=clamp(+s.player.x||SPAWN.x,0.4,63.6);
    player.y=clamp(+s.player.y||9,1,30);
@@ -2210,15 +2630,16 @@ function loadGame(){
 function resetWorld(){
  closeSheet();
  try{localStorage.removeItem(SAVE_KEY);}catch(e){}
- const keep={mode:S.mode,outfit:S.outfit,settings:S.settings};
- S=freshState();S.mode=keep.mode;S.outfit=keep.outfit;S.settings=keep.settings;camMode=1;camDist=4.6;camera.fov=78;camera.updateProjectionMatrix();
+ const keep={mode:S.mode,skin:S.skin,settings:S.settings};
+ S=freshState();S.mode=keep.mode;S.skin=S.outfit=keep.skin;S.settings=keep.settings;camMode=1;camDist=4.6;camera.fov=78;camera.updateProjectionMatrix();
  if(S.mode==="creative"){S.hotbar=["grass","dirt","stone","log","planks","leaves","sand","glass","brick"];S.selected=0;}
  genWorld();chestDefaults();buildDecor();
  clearMobs(nightMobs);clearMobs(animals);clearMobs(villagers);clearMobs(bats);
  spawnVillagers();spawnBats();spawnAnimals();
  rebuildAll();paintWholeMap();refreshGlow();
  wasNight=false;raining=false;rainDayChecked=0;
- drawOutfit();renderHotbar();refreshHeld();updateVitals();renderQuest();syncModeUI();
+ closeMenu();buildHeroSkin();syncSkinPickers();applyInterface();
+ renderHotbar();refreshHeld();updateVitals();renderQuest();syncModeUI();
  respawn("New world created! 🌱");advanceTutorial(true);
  saveDirty=true;saveGame();
 }
@@ -2229,24 +2650,23 @@ const TUTORIAL=[
  {bit:2,text:"Drag the screen to look around"},
  {bit:4,text:"Aim at a tree and hold ⛏ BREAK",pulse:"btnBreak"},
  {bit:8,text:"Tap a hotbar slot, then 🧱 PLACE a block",pulse:"btnPlace"},
- {bit:16,text:"Open 🎒 Bag (top right) to craft. Night falls soon — find the village!",pulse:"btnBag"},
+ {bit:16,text:"Open ☰ Menu, then 🎒 Bag to craft. Night falls soon!",pulse:"btnMenu"},
 ];
-let tutorialStart={x:SPAWN.x,z:SPAWN.z,yaw:0};
+let tutorialStart={x:SPAWN.x,z:SPAWN.z,yaw:0},promptTimer=0;
 function advanceTutorial(reset){
- for(const id of["joy","btnBreak","btnPlace","btnBag"])$(id).classList.remove("pulse");
+ for(const id of["joy","btnBreak","btnPlace","btnMenu"])$(id).classList.remove("pulse");
+ clearTimeout(promptTimer);
  if(S.mode==="creative"||!playing){$("prompt").style.display="none";return;}
  const step=TUTORIAL.find(t=>!(S.tutorial&t.bit));
  if(!step){$("prompt").style.display="none";return;}
  $("promptText").textContent=step.text;
  $("prompt").style.display="block";
  if(step.pulse)$(step.pulse).classList.add("pulse");
+ promptTimer=setTimeout(()=>{$("prompt").style.display="none";},4000);
  if(reset)tutorialStart={x:player.x,z:player.z,yaw:player.yaw};
 }
-$("promptSkip").addEventListener("pointerdown",e=>{
- e.stopPropagation();
- const step=TUTORIAL.find(t=>!(S.tutorial&t.bit));
- if(step)S.tutorial|=step.bit;
- advanceTutorial();saveSoon();
+$("prompt").addEventListener("pointerdown",e=>{
+ e.stopPropagation();$("prompt").style.display="none";
 });
 function checkTutorial(){
  if(S.mode!=="survival"||!playing)return;
@@ -2369,15 +2789,16 @@ function toggleCamera(){
  S.thirdPerson=camMode!==0;camSnap=true;
  toast(camMode===0?"📷 First-person camera":
    camMode===1?"📷 Third-person camera (back)":"📷 Third-person camera (front)");
- saveSoon();
+ syncModeUI();saveSoon();
 }
 function syncModeUI(){
  const creative=S.mode==="creative";
- $("btnFly").style.display=creative?"block":"none"; /* survival: no duplicate BAG, use top-right Bag */
+ $("btnFly").style.display=creative?"block":"none";
  $("btnFly").innerHTML=S.fly?"🪽<small>FLY ON</small>":"🪽<small>FLY</small>";
  $("btnFly").classList.toggle("on",creative&&S.fly);
  $("btnDown").style.display=creative&&S.fly?"block":"none";
- $("btnSound").innerHTML=(S.settings.music&&S.settings.sound?"🔊":"🔇")+"<small>Sound</small>";
+ $("btnSound").textContent=(S.settings.music&&S.settings.sound?"🔊 Sound: On":"🔇 Sound: Off");
+ $("btnCam").textContent="📷 Camera: "+(camMode===0?"First":camMode===1?"Third back":"Third front");
  updateVitals();renderQuest();
 }
 $("btnFly").addEventListener("pointerdown",e=>{
@@ -2386,8 +2807,10 @@ $("btnFly").addEventListener("pointerdown",e=>{
  if(S.mode==="creative")toggleFly();
 });
 $("btnBag").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();initAudio();
+ closeMenu();
  if(playing){paused?closeSheet():openSheet("bag");}});
-$("btnCam").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();initAudio();toggleCamera();});
+$("btnCam").addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();initAudio();
+ toggleCamera();syncModeUI();});
 $("btnSound").addEventListener("pointerdown",e=>{
  e.preventDefault();e.stopPropagation();initAudio();
  const on=!(S.settings.music&&S.settings.sound);
@@ -2396,7 +2819,7 @@ $("btnSound").addEventListener("pointerdown",e=>{
 });
 $("reset").addEventListener("click",()=>{
  if(!confirm("Reset the whole world? Your buildings will be erased."))return;
- resetWorld();
+ closeMenu();resetWorld();
 });
 addEventListener("resize",()=>{
  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
@@ -2439,6 +2862,8 @@ function updateSky(dt){
  }
  const phase=S.cycleT/CYCLE,ang=phase*Math.PI*2,elev=Math.sin(ang);
  const daylight=clamp(elev*2.2+0.25,0,1);daylightNow=daylight;
+ const heroGlow=0.35+0.65*daylight; /* hero emissive: 1 day -> .35 night */
+ for(const m of heroMats)m.emissiveIntensity=heroGlow;
  const dusk=clamp(1-Math.abs(elev)*3.2,0,1)*(elev>-0.25?1:0);
  const rainF=raining?0.75:0;
  let wDay=daylight*(1-dusk*0.7),wDusk=dusk*0.85,wNight=clamp(1-daylight-dusk*0.4,0,1);
@@ -2782,21 +3207,31 @@ function frame(now){
  renderer.render(scene,camera);
 }
 
-/* ---- start card: mode + outfit ---- */
+/* ---- start card: mode + skin; same picker inside the menu ---- */
 function syncStartCard(){
  $("modeSurvival").classList.toggle("sel",S.mode==="survival");
  $("modeCreative").classList.toggle("sel",S.mode==="creative");
- outfitWraps.forEach((el,i)=>el.classList.toggle("sel",i===S.outfit));
+ syncSkinPickers();
 }
-const outfitWraps=[];
-OUTFITS.forEach((o,i)=>{
- const wrap=document.createElement("div");wrap.className="swatchWrap";
- wrap.innerHTML='<button class="swatch" style="background:'+o.mainCss+'" title="'+o.name+'"></button><br>'+o.name;
- wrap.addEventListener("pointerdown",e=>{e.stopPropagation();
-   S.outfit=i;drawOutfit();syncStartCard();saveSoon();});
- outfitWraps.push(wrap);
- $("outfits").appendChild(wrap);
-});
+const skinPickEls=[];
+function syncSkinPickers(){
+ skinPickEls.forEach((el,i)=>el.classList.toggle("sel",(i%SKINS.length)===S.skin));
+}
+function buildSkinPicker(containerId){
+ SKINS.forEach((sk,i)=>{
+   const b=document.createElement("button");b.className="skinPick";
+   b.title=sk.name;b.setAttribute("aria-label","Skin: "+sk.name);
+   const cv=document.createElement("canvas");drawSkinThumb(cv,i);
+   b.appendChild(cv);
+   b.appendChild(document.createTextNode(sk.name));
+   b.addEventListener("pointerdown",e=>{e.stopPropagation();
+     setSkin(i);syncStartCard();});
+   skinPickEls.push(b);
+   $(containerId).appendChild(b);
+ });
+}
+buildSkinPicker("skins");
+buildSkinPicker("menuSkins");
 function setMode(mode){
  if(S.mode===mode){syncStartCard();return;}
  S.mode=mode;
@@ -2845,7 +3280,7 @@ buildDecor();makeAmbient();spawnVillagers();spawnBats();
 if(!isNightNow())spawnAnimals();else spawnNightMobs();
 wasNight=isNightNow();
 rebuildAll();paintWholeMap();refreshGlow();
-drawOutfit();syncStartCard();syncModeUI();renderHotbar();refreshHeld();
+buildHeroSkin();applyInterface();syncStartCard();syncModeUI();renderHotbar();refreshHeld();
 updateVitals();renderQuest();drawMinimap();
 animateHero(0,0,false);updateSky(0);updateStats(1);
 requestAnimationFrame(frame);
@@ -2856,7 +3291,7 @@ const DEBUG_ON=(()=>{try{
    location.hostname==="127.0.0.1"||/[?&]debug=1/.test(location.search);
 }catch(e){return false;}})();
 if(DEBUG_ON)window.__BB_DEBUG={
- state:()=>({mode:S.mode,outfit:S.outfit,hearts:S.hearts,hunger:S.hunger,day:S.day,
+ state:()=>({mode:S.mode,skin:S.skin,outfit:S.outfit,ui:S.settings.ui,hearts:S.hearts,hunger:S.hunger,day:S.day,
    cycleT:S.cycleT,inv:Object.assign({},S.inv),hotbar:S.hotbar.slice(),selected:S.selected,
    quests:JSON.parse(JSON.stringify(S.quests)),tutorial:S.tutorial,
    pos:[player.x,player.y,player.z],edits:edits.size,instances:totalInstances,

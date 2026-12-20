@@ -7,6 +7,19 @@ Version scheme for every game: **vMAJOR.MINOR.PATCH**
 
 ## Block Builder
 
+### v2.1.0 — Minecraft-style character, skins, compact HUD (2026-12-21)
+- New: proper blocky humanoid character (head 8x8x8, body 8x12x4,
+  arms/legs 4x12x4) with pixel-art face, hair and clothing;
+  bright colours from behind, no dark blob.
+- New: 6 skins — Classic Boy, Classic Girl (slim arms), Explorer,
+  Miner, Knight, Farmer. Pick on the start screen or in the menu;
+  choice is saved.
+- New: compact HUD — hearts/hunger above the hotbar, 56px minimap
+  (tap to enlarge), one menu button for Bag/Sound/Camera/Reset,
+  quest icon with auto-hide, small tutorial line, 36px hotbar slots,
+  48px semi-transparent buttons, Interface size slider 60-120%.
+- Saved world and all features kept.
+
 ### v2.0.2 — Bug-fix patch (2026-12-21)
 - Fix: tiered blocks (brick, plaster, stone, ores) can be hand-broken
   at 4x slower speed but drop nothing without the correct tool tier;
