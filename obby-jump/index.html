@@ -660,20 +660,7 @@ function canvasTex(w,h,draw){
 const SKIN=0xffd9a0,HAIR=0x5d4037,HOOD=0x00acc1,HOOD_D=0x00838f,PANT=0x3949ab;
 // hoodie torso: saamne zipper + pocket, peeche stripe
 const hoodFront=canvasTex(128,144,(g)=>{
-  const hg=g.createLinearGradient(0,0,128,0);
-  hg.addColorStop(0,"#00838f");hg.addColorStop(0.28,"#00bcd4");
-  hg.addColorStop(0.55,"#00acc1");hg.addColorStop(1,"#006978");
-  g.fillStyle=hg;g.fillRect(0,0,128,144);
-  // kapde ki silvatein (folds)
-  g.strokeStyle="rgba(0,60,70,0.35)";g.lineWidth=4;
-  for(const fx of [18,38,92,112]){
-    g.beginPath();g.moveTo(fx,20);
-    g.bezierCurveTo(fx-5,60,fx+5,100,fx-3,142);g.stroke();
-  }
-  g.strokeStyle="rgba(255,255,255,0.22)";g.lineWidth=3;
-  for(const fx of [27,101]){
-    g.beginPath();g.moveTo(fx,22);g.lineTo(fx-2,140);g.stroke();
-  }
+  g.fillStyle="#00acc1";g.fillRect(0,0,128,144);
   g.fillStyle="#00838f";g.fillRect(0,0,128,18);
   g.fillStyle="#e0f7fa";g.fillRect(61,14,6,130);
   g.fillStyle="#ffd23f";g.beginPath();g.arc(64,52,13,0,7);g.fill();
@@ -683,13 +670,7 @@ const hoodFront=canvasTex(128,144,(g)=>{
   g.beginPath();g.moveTo(26,104);g.lineTo(46,126);g.lineTo(82,126);g.lineTo(102,104);g.stroke();
 });
 const hoodBack=canvasTex(128,144,(g)=>{
-  const hg=g.createLinearGradient(0,0,128,0);
-  hg.addColorStop(0,"#00838f");hg.addColorStop(0.5,"#00acc1");hg.addColorStop(1,"#006978");
-  g.fillStyle=hg;g.fillRect(0,0,128,144);
-  g.strokeStyle="rgba(0,60,70,0.35)";g.lineWidth=4;
-  for(const fx of [20,108]){
-    g.beginPath();g.moveTo(fx,16);g.lineTo(fx+3,142);g.stroke();
-  }
+  g.fillStyle="#00acc1";g.fillRect(0,0,128,144);
   g.fillStyle="#ffd23f";g.fillRect(0,34,128,16);
   g.fillStyle="#ffffff";g.font="bold 21px system-ui";g.textAlign="center";
   g.fillText("OBBY",64,92);
@@ -717,37 +698,19 @@ const faceTex=canvasTex(128,128,(g)=>{
   g.beginPath();g.ellipse(104,84,11,7,0,0,7);g.fill();
 });
 const skinMat=mat(SKIN);
-const head=new THREE.Mesh(boxGeo(0.72,0.7,0.7),
+const head=new THREE.Mesh(boxGeo(0.64,0.64,0.64),
   [skinMat,skinMat,skinMat,skinMat,
    new THREE.MeshLambertMaterial({map:faceTex}),skinMat]);
-head.position.set(0,1.84,0);head.castShadow=true;player.add(head);
-// baal: upar + side + spikes, shine streaks ke saath
-const hairTex=canvasTex(128,128,(g)=>{
-  const r=rng(157);
-  const hg=g.createLinearGradient(0,0,0,128);
-  hg.addColorStop(0,"#795548");hg.addColorStop(0.5,"#5d4037");hg.addColorStop(1,"#3e2723");
-  g.fillStyle=hg;g.fillRect(0,0,128,128);
-  for(let i=0;i<60;i++){
-    g.strokeStyle=i%4?"rgba(38,20,12,0.6)":"rgba(255,213,178,0.55)";
-    g.lineWidth=i%4?2.5:4;
-    const x=r()*128;g.beginPath();g.moveTo(x,0);
-    g.bezierCurveTo(x+(r()-0.5)*18,42,x+(r()-0.5)*18,86,x+(r()-0.5)*12,128);
-    g.stroke();
-  }
-});
-const hairMat=new THREE.MeshLambertMaterial({map:hairTex});
-function hbox(w,h,d,x,y,z){
-  const m=new THREE.Mesh(boxGeo(w,h,d),hairMat);
-  m.position.set(x,y,z);m.castShadow=true;player.add(m);return m;
-}
-hbox(0.78,0.26,0.78,0,2.26,-0.02);
-hbox(0.78,0.46,0.2,0,2.04,-0.3);
-hbox(0.15,0.44,0.68,-0.38,2.02,0);
-hbox(0.15,0.44,0.68,0.38,2.02,0);
-hbox(0.78,0.17,0.22,0,2.15,0.29);
-const spike1=hbox(0.22,0.32,0.22,-0.2,2.48,0.08);spike1.rotation.z=0.35;
-const spike2=hbox(0.22,0.38,0.22,0.11,2.52,-0.05);spike2.rotation.z=-0.2;
-const spike3=hbox(0.2,0.28,0.2,0.33,2.44,0.15);spike3.rotation.z=-0.5;
+head.position.set(0,1.8,0);head.castShadow=true;player.add(head);
+// baal: upar + side + spikes
+pbox(0.7,0.24,0.7,HAIR,0,2.18,-0.02);
+pbox(0.7,0.42,0.18,HAIR,0,1.98,-0.27);
+pbox(0.14,0.4,0.62,HAIR,-0.34,1.96,0);
+pbox(0.14,0.4,0.62,HAIR,0.34,1.96,0);
+pbox(0.7,0.16,0.2,HAIR,0,2.08,0.27);
+const spike1=pbox(0.2,0.3,0.2,HAIR,-0.18,2.38,0.08);spike1.rotation.z=0.35;
+const spike2=pbox(0.2,0.36,0.2,HAIR,0.1,2.42,-0.05);spike2.rotation.z=-0.2;
+const spike3=pbox(0.18,0.26,0.18,HAIR,0.3,2.34,0.14);spike3.rotation.z=-0.5;
 // baahen: kandhe se ghumti hain, sleeve + haath alag rang
 function makeArm(side){
   const g=new THREE.Group();g.position.set(0.5*side,1.4,0);player.add(g);
@@ -758,21 +721,9 @@ function makeArm(side){
 }
 const armL=makeArm(-1),armR=makeArm(1);
 // taangein: pant + safed sneakers stripe ke saath
-const pantTex=canvasTex(96,128,(g)=>{
-  const pg=g.createLinearGradient(0,0,96,0);
-  pg.addColorStop(0,"#283593");pg.addColorStop(0.5,"#3f51b5");pg.addColorStop(1,"#1a237e");
-  g.fillStyle=pg;g.fillRect(0,0,96,128);
-  g.strokeStyle="rgba(255,255,255,0.5)";g.lineWidth=3;g.setLineDash([6,5]);
-  g.beginPath();g.moveTo(12,0);g.lineTo(12,128);g.stroke();
-  g.beginPath();g.moveTo(84,0);g.lineTo(84,128);g.stroke();
-  g.setLineDash([]);
-  g.fillStyle="rgba(0,0,0,0.25)";g.fillRect(0,112,96,16);
-});
-const pantMat=new THREE.MeshLambertMaterial({map:pantTex});
 function makeLeg(side){
   const g=new THREE.Group();g.position.set(0.2*side,0.68,0);player.add(g);
-  const leg=new THREE.Mesh(boxGeo(0.31,0.5,0.31),pantMat);
-  leg.position.set(0,-0.25,0);leg.castShadow=true;g.add(leg);
+  pbox(0.31,0.5,0.31,PANT,0,-0.25,0,g);
   pbox(0.33,0.16,0.46,0xffffff,0,-0.6,0.06,g);
   pbox(0.34,0.07,0.47,0xff4081,0,-0.66,0.06,g);
   return g;
@@ -1296,7 +1247,7 @@ function animate(){
   player.rotation.x=lean;
   // shareer ka bob: har kadam par do baar, sir halka ulta
   player.position.y+=Math.abs(Math.cos(walkT))*0.09*amp;
-  head.position.y=1.84+Math.sin(walkT*2)*0.022*amp;
+  head.position.y=1.8+Math.sin(walkT*2)*0.022*amp;
   head.rotation.x=-lean*0.55;
   // idle: khade-khade saans jaisa halka bob
   if(grounded&&hSpeed<0.6&&!won){
