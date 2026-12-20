@@ -7,6 +7,21 @@ Version scheme for every game: **vMAJOR.MINOR.PATCH**
 
 ## Block Builder
 
+### v2.1.1 — Controls and scale fix (2026-12-21)
+- Fix: joystick/WASD are camera-relative in every camera mode —
+  up always moves away from the camera, left/right match the screen.
+- Camera: closer (distance 3.4), over-the-shoulder, FOV 70 in
+  third person / 75 first person, so character and houses feel bigger.
+- Village houses are taller: 4-block interior ceiling, windows at
+  eye level, bigger door frames. Player 1.8 blocks, doors 2 tall.
+  Existing saved worlds still load (old roof edits become upper-wall
+  openings in the taller houses).
+- New: tap the version text 5 times on the start screen for a debug
+  panel (FPS, camera mode, joystick, yaw) for bug screenshots.
+- Look controls: dragging down now looks up by default. Menu has
+  "Invert vertical look", "Invert horizontal look" and a
+  "Look sensitivity" slider (50-150%), all saved.
+
 ### v2.1.0 — Minecraft-style character, skins, compact HUD (2026-12-21)
 - New: proper blocky humanoid character (head 8x8x8, body 8x12x4,
   arms/legs 4x12x4) with pixel-art face, hair and clothing;

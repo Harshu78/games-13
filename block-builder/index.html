@@ -62,11 +62,13 @@ html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;
 max-height:calc(100vh - 16px - var(--menuSz));max-height:calc(100dvh - 16px - var(--menuSz));
 overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
 #menuPanel *{touch-action:pan-y}
-#menuPanel #uiSlider{touch-action:pan-x}
+#menuPanel #uiSlider,#menuPanel #lookSlider{touch-action:pan-x}
 #menuPanel #reset{margin-bottom:1px}
 #menuPanel .mBtn{display:block;width:100%;min-height:calc(34px + 8px*var(--u));margin:0 0 5px;border-radius:10px;background:rgba(255,255,255,.12);color:#fff;border:2px solid rgba(255,255,255,.4);font-size:calc(12.5px + 2px*var(--u));font-weight:850;text-align:left;padding:5px 10px;cursor:pointer}
 #menuPanel label{display:block;font-size:calc(11.5px + 2px*var(--u));font-weight:800;margin:3px 0 1px}
-#uiSlider{width:100%;height:calc(26px + 8px*var(--u))}
+#uiSlider,#lookSlider{width:100%;height:calc(26px + 8px*var(--u))}
+#debugPanel{position:fixed;left:6px;top:min(calc(12px + 92px*var(--u)),calc(100dvh - var(--actB) - var(--joySz) - 110px));z-index:13;display:none;background:rgba(0,0,0,.72);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:6px 8px;font:700 12px/1.5 ui-monospace,monospace;white-space:pre-line;pointer-events:none;text-shadow:0 1px 2px #000}
+#versionText{cursor:pointer}
 #menuSkins{display:flex;gap:4px;margin:1px 0 4px}
 #overlay{position:fixed;inset:0;z-index:10;background:linear-gradient(rgba(20,40,80,.3),rgba(0,0,0,.55));display:flex;align-items:center;justify-content:center}
 .card{background:rgba(13,24,38,.92);color:#fff;border-radius:20px;padding:14px 20px;text-align:center;max-width:min(94vw,560px);max-height:96vh;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.5)}
@@ -126,10 +128,11 @@ overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:t
 <button class="btn" id="btnDown" aria-label="Fly down" title="Fly down">⬇<small>DOWN</small></button>
 <button class="btn" id="btnUse" aria-label="Use" title="Use">✋<small>USE</small></button>
 <button id="btnMenu" aria-label="Menu" title="Menu">☰<small>Menu</small></button>
-<div id="menuPanel" class="panel"><button class="mBtn" id="btnBag">🎒 Bag and Craft</button><button class="mBtn" id="btnSound">🔊 Sound: On</button><button class="mBtn" id="btnCam">📷 Camera: Third back</button><label>🧑 Skin</label><div id="menuSkins"></div><label for="uiSlider">🖥️ Interface size: <span id="uiVal">75%</span></label><input type="range" id="uiSlider" min="60" max="120" step="5" value="75" aria-label="Interface size"><button class="mBtn" id="reset">↺ Reset world</button></div>
+<div id="menuPanel" class="panel"><button class="mBtn" id="btnBag">🎒 Bag and Craft</button><button class="mBtn" id="btnSound">🔊 Sound: On</button><button class="mBtn" id="btnCam">📷 Camera: Third back</button><button class="mBtn" id="btnInvertV">↕ Invert vertical look: Off</button><button class="mBtn" id="btnInvertH">↔ Invert horizontal look: Off</button><label for="lookSlider">👀 Look sensitivity: <span id="lookVal">100%</span></label><input type="range" id="lookSlider" min="50" max="150" step="5" value="100" aria-label="Look sensitivity"><label>🧑 Skin</label><div id="menuSkins"></div><label for="uiSlider">🖥️ Interface size: <span id="uiVal">75%</span></label><input type="range" id="uiSlider" min="60" max="120" step="5" value="75" aria-label="Interface size"><button class="mBtn" id="reset">↺ Reset world</button></div>
+<div id="debugPanel" aria-hidden="true"></div>
 <div id="sheet"></div>
 <div id="overlay"><div class="card">
-<h1>🧱 Block Builder</h1> <span style="font-size:13px;opacity:.85;font-weight:800">v2.1.0</span>
+<h1>🧱 Block Builder</h1> <span id="versionText" style="font-size:13px;opacity:.85;font-weight:800">v2.1.1</span>
 <p>Build, explore and survive in a little block world!<br>Village, forest, snow hill, desert, river and caves.</p>
 <div class="choiceRow">
 <button class="choice" id="modeSurvival">🌿 Survival<small>Hunger, tools, quests</small></button>
@@ -251,12 +254,14 @@ function freshState(){
   inv:{berries:2},hotbar:["berries",null,null,null,null,null,null,null,null],selected:0,
   respawn:[SPAWN.x,8,SPAWN.z],fly:false,thirdPerson:true,
   quests:{index:0,counters:{logs:0,bedPlaced:0,torchesPlaced:0,coalCave:0,nights:0,snow:0,desert:0,pickCrafted:0}},
-  tutorial:0,settings:{music:true,sound:true,quality:"auto",ui:75}};
+  tutorial:0,settings:{music:true,sound:true,quality:"auto",ui:75,
+  invertVertical:false,invertHorizontal:false,lookSensitivity:100}};
 }
 let S=freshState();
 let playing=false,paused=false,elapsed=0,
  REDUCED_MOTION=typeof matchMedia==="function"&&matchMedia("(prefers-reduced-motion: reduce)").matches,invuln=0,eatT=0,hurtT=0,swingT=0,faceActionT=0;
-let heroYaw=Math.PI,walkPhase=0,camSnap=true,camMode=1,camDist=4.6, /* 0 first,1 third back,2 third front; default back every session */wasNight=false,raining=false,rainT=0,rainDayChecked=0;
+const CAM_FOV_THIRD=70,CAM_FOV_FIRST=75,CAM_DIST_DEFAULT=3.4;
+let heroYaw=Math.PI,walkPhase=0,camSnap=true,camMode=1,camDist=CAM_DIST_DEFAULT, /* 0 first,1 third back,2 third front; default back every session */wasNight=false,raining=false,rainT=0,rainDayChecked=0;
 let hungerAcc=0,regenAcc=0,cactusCd=0,hintCd=0,saveDirty=false,saveTimer=0,saveClock=0;
 let saveFailedToasted=false,v2NoticePending=false,corruptNotice=false,genNotice=false;
 const player={x:SPAWN.x,y:9,z:SPAWN.z,vx:0,vy:0,vz:0,yaw:SPAWN.yaw,pitch:SPAWN.pitch,grounded:false};
@@ -367,7 +372,16 @@ function genWorld(){
  for(let x=37;x<=41;x++)for(const z of[30,31])B(x,6,z,5);
  for(let x=37;x<=41;x++){B(x,7,29,4);B(x,7,32,4);}              // bridge rails
  for(let x=33;x<=36;x++)for(let z=37;z<=40;z++){B(x,6,z,2);B(x,7,z,19);}
- /* houses: plaster walls, log corners, pitched roofs, glass, door gap */
+ /* houses: plaster walls, log corners, pitched roofs, glass, door gap.
+    Floor top y=7, walls y7-10, roof y11-12: 4-block interior ceiling,
+    glass at y8 (eye level, eye=feet+1.62), 2-tall door in a 3x4 log frame.
+    Save compat: GEN_VERSION stays 1 on purpose. A v3 save is an edit diff
+    over this regenerated base, so old saves load with the taller houses and
+    the player's edits overlay at their original cells (holes/builds kept,
+    even where they now meet the new upper wall/roof); bumping GEN_VERSION
+    would reject and then overwrite the old save. A player saved standing
+    on/inside the old roof now collides and the init check respawns them at
+    spawn with world+inventory intact. */
  const houses=[
   {x:25,z:25,roof:9,bed:[26,26],chest:[28,26]},                 // H1 brick roof
   {x:32,z:25,roof:23,chest:[35,26]},                            // H2 slate
@@ -380,18 +394,21 @@ function genWorld(){
    const edge=(x===hs.x||x===hs.x+4||z===hs.z||z===hs.z+3);
    if(!edge)continue;
    const corner=(x===hs.x||x===hs.x+4)&&(z===hs.z||z===hs.z+3);
-   for(let y=7;y<=9;y++){
+   for(let y=7;y<=10;y++){
      let t=corner?4:22;
-     if(y===8&&!corner&&((z===hs.z||z===hs.z+3)&&(x===hs.x+1||x===hs.x+3)))t=8;
+     if(y===8&&!corner&&(((z===hs.z||z===hs.z+3)&&(x===hs.x+1||x===hs.x+3))||
+       ((x===hs.x||x===hs.x+4)&&(z===hs.z+1||z===hs.z+2))))t=8;
      B(x,y,z,t);
    }
   }
   const doorZ=hs.z<30?hs.z+3:hs.z,doorX=hs.x+2;
-  B(doorX,7,doorZ,0);B(doorX,8,doorZ,0);                         // open doorway
-  for(let x=hs.x-0;x<hs.x+5;x++)for(let z=hs.z;z<hs.z+4;z++)B(x,10,z,hs.roof);
-  for(let x=hs.x+1;x<hs.x+4;x++)for(let z=hs.z+1;z<hs.z+3;z++)B(x,11,z,hs.roof);
-  B(hs.x+4,11,hs.z,4);B(hs.x+4,12,hs.z,4);                      // chimney
-  chimneys.push([hs.x+4.5,13,hs.z+0.5]);
+  B(doorX,7,doorZ,0);B(doorX,8,doorZ,0);                         // open doorway, 2 tall
+  for(let y=7;y<=10;y++){B(doorX-1,y,doorZ,4);B(doorX+1,y,doorZ,4);} // log jambs
+  B(doorX,9,doorZ,4);B(doorX,10,doorZ,4);                        // lintel+header: 3x4 frame, no head bump
+  for(let x=hs.x-0;x<hs.x+5;x++)for(let z=hs.z;z<hs.z+4;z++)B(x,11,z,hs.roof);
+  for(let x=hs.x+1;x<hs.x+4;x++)for(let z=hs.z+1;z<hs.z+3;z++)B(x,12,z,hs.roof);
+  B(hs.x+4,12,hs.z,4);B(hs.x+4,13,hs.z,4);                      // chimney
+  chimneys.push([hs.x+4.5,14,hs.z+0.5]);
   B(hs.x+1,7,hs.z+1,11);                                         // inside torch on the floor
   if(hs.bed)B(hs.bed[0],7,hs.bed[1],12);
   if(hs.chest)B(hs.chest[0],7,hs.chest[1],13);
@@ -536,7 +553,7 @@ if(typeof THREE==="undefined")
  fatalError("The game engine could not load. Check your internet connection and reload the page.");
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xbfe6f7,55,140);
-const camera=new THREE.PerspectiveCamera(78,innerWidth/innerHeight,0.1,320);
+const camera=new THREE.PerspectiveCamera(CAM_FOV_THIRD,innerWidth/innerHeight,0.1,320);
 camera.rotation.order="YXZ";scene.add(camera);
 let renderer;
 try{renderer=new THREE.WebGLRenderer({antialias:true});}
@@ -1677,20 +1694,43 @@ function updateCamera(dt){
    const front=camMode===2,sgn=front?-1:1;
    /* back: behind hero (+offset right); front: in front, looking at face */
    const bx=sgn*sy*cp,by=-sgn*sp,bz=sgn*cy*cp,rx=front?0:cy,rz=front?0:-sy;
+   const shoulder=front?0:0.45; /* small over-shoulder offset (back view) */
+   const camY=t=>ey+by*t*0.72+(front?0.25:-0.12)*(t/Math.max(dist,0.001)); /* slightly lower angle */
    let dist=camDist;
    for(let t=0.6;t<=dist;t+=0.3){
-     const px=ex+bx*t+rx*0.55*(t/dist),py=ey+by*t,pz=ez+bz*t+rz*0.55*(t/dist);
+     const px=ex+bx*t+rx*shoulder*(t/dist),py=camY(t),pz=ez+bz*t+rz*shoulder*(t/dist);
      if(solidAt(Math.floor(px),Math.floor(py),Math.floor(pz))){dist=Math.max(1.1,t-0.45);break;}
    }
-   const dx=ex+bx*dist+rx*0.55,dz=ez+bz*dist+rz*0.55;
-   let dy=Math.max(ey+by*dist+(front?0.35:0),WATER_Y+0.25);
-   const gx=Math.floor(dx),gz=Math.floor(dz);
-   if(gx>=0&&gx<W&&gz>=0&&gz<D)dy=Math.max(dy,groundFor(dx,dz,ey)+0.45);
+   /* Final position must never sit inside a solid block. The ground lift
+      alone could push dy into a roof slab (lift over a wall column whose
+      top is above eye level, roof cell above it), and the full shoulder
+      offset can shift the pulled-in xz into a wall column, so: apply the
+      lift only when its target cell is clear, then verify the result and
+      pull in toward the eye (shrinking the shoulder last) until clear.
+      Deterministic in player/yaw/pitch, so no new jitter; in open terrain
+      the first candidate is unchanged. */
+   let dx=ex,dy=ey,dz=ez;
+   for(let d=dist,sh=shoulder;;){
+     dx=ex+bx*d+rx*sh;dz=ez+bz*d+rz*sh;
+     dy=Math.max(camY(d),WATER_Y+0.25);
+     const gx=Math.floor(dx),gz=Math.floor(dz);
+     if(gx>=0&&gx<W&&gz>=0&&gz<D){
+       const lift=groundFor(dx,dz,ey)+0.45;
+       if(lift>dy&&!solidAt(gx,Math.floor(lift),gz))dy=lift;
+     }
+     if(!solidAt(Math.floor(dx),Math.floor(dy),Math.floor(dz)))break;
+     if(d>0.3)d=Math.max(0.3,d-0.25);
+     else if(sh>0)sh=0;
+     else if(d>0)d=0;
+     else{dx=ex;dy=ey;dz=ez;break;} /* eye itself: last resort */
+   }
    if(camSnap||dt<=0)camera.position.set(dx,dy,dz);
    else{const k=1-Math.exp(-dt*14);
      camera.position.x+=(dx-camera.position.x)*k;
      camera.position.y+=(dy-camera.position.y)*k;
-     camera.position.z+=(dz-camera.position.z)*k;}
+     camera.position.z+=(dz-camera.position.z)*k;
+     if(solidAt(Math.floor(camera.position.x),Math.floor(camera.position.y),
+       Math.floor(camera.position.z)))camera.position.set(dx,dy,dz);}
  }
  camSnap=false;
  if(camMode===2)camera.rotation.set(-player.pitch,player.yaw+Math.PI,0);
@@ -2031,6 +2071,22 @@ $("uiSlider").addEventListener("input",e=>{
  applyInterface();saveSoon();
 });
 $("uiSlider").addEventListener("pointerdown",e=>e.stopPropagation());
+/* look settings: default drag down = look up, drag right = look right */
+function applyLookSettings(){
+ S.settings.invertVertical=S.settings.invertVertical===true;
+ S.settings.invertHorizontal=S.settings.invertHorizontal===true;
+ S.settings.lookSensitivity=clamp(Math.round(+S.settings.lookSensitivity||100),50,150);
+ $("btnInvertV").textContent="↕ Invert vertical look: "+(S.settings.invertVertical?"On":"Off");
+ $("btnInvertH").textContent="↔ Invert horizontal look: "+(S.settings.invertHorizontal?"On":"Off");
+ $("lookSlider").value=S.settings.lookSensitivity;
+ $("lookVal").textContent=S.settings.lookSensitivity+"%";
+}
+$("lookSlider").addEventListener("input",e=>{
+ e.stopPropagation();
+ S.settings.lookSensitivity=clamp(+e.target.value||100,50,150);
+ applyLookSettings();saveSoon();
+});
+$("lookSlider").addEventListener("pointerdown",e=>e.stopPropagation());
 $("minimap").addEventListener("pointerdown",e=>{
  e.stopPropagation();$("minimap").classList.toggle("big");drawMinimap();
 });
@@ -2562,7 +2618,11 @@ function applySaveData(s){
  if(s.settings){S.settings.music=s.settings.music!==false;
    S.settings.sound=s.settings.sound!==false;
    S.settings.quality=s.settings.quality==="auto"?"auto":"auto";
-   S.settings.ui=clamp(Math.round(+s.settings.ui||75),60,120);}
+   S.settings.ui=clamp(Math.round(+s.settings.ui||75),60,120);
+   /* old saves have no look fields: they get the new defaults, not the old drag direction */
+   S.settings.invertVertical=s.settings.invertVertical===true;
+   S.settings.invertHorizontal=s.settings.invertHorizontal===true;
+   S.settings.lookSensitivity=clamp(Math.round(+s.settings.lookSensitivity||100),50,150);}
  if(s.player){
    player.x=clamp(+s.player.x||SPAWN.x,0.4,63.6);
    player.y=clamp(+s.player.y||9,1,30);
@@ -2631,14 +2691,14 @@ function resetWorld(){
  closeSheet();
  try{localStorage.removeItem(SAVE_KEY);}catch(e){}
  const keep={mode:S.mode,skin:S.skin,settings:S.settings};
- S=freshState();S.mode=keep.mode;S.skin=S.outfit=keep.skin;S.settings=keep.settings;camMode=1;camDist=4.6;camera.fov=78;camera.updateProjectionMatrix();
+ S=freshState();S.mode=keep.mode;S.skin=S.outfit=keep.skin;S.settings=keep.settings;camMode=1;camDist=CAM_DIST_DEFAULT;camera.fov=CAM_FOV_THIRD;camera.updateProjectionMatrix();
  if(S.mode==="creative"){S.hotbar=["grass","dirt","stone","log","planks","leaves","sand","glass","brick"];S.selected=0;}
  genWorld();chestDefaults();buildDecor();
  clearMobs(nightMobs);clearMobs(animals);clearMobs(villagers);clearMobs(bats);
  spawnVillagers();spawnBats();spawnAnimals();
  rebuildAll();paintWholeMap();refreshGlow();
  wasNight=false;raining=false;rainDayChecked=0;
- closeMenu();buildHeroSkin();syncSkinPickers();applyInterface();
+ closeMenu();buildHeroSkin();syncSkinPickers();applyInterface();applyLookSettings();
  renderHotbar();refreshHeld();updateVitals();renderQuest();syncModeUI();
  respawn("New world created! 🌱");advanceTutorial(true);
  saveDirty=true;saveGame();
@@ -2677,6 +2737,15 @@ function checkTutorial(){
 }
 
 /* ---- controls ---- */
+function moveVector(ix,iz,yaw,mode){
+ /* Camera-relative input in every mode: joystick/WASD up (iz=-1) walks
+    AWAY from the camera, right (ix=+1) walks screen-right. The front
+    camera looks along yaw+PI, so its basis is flipped vs first/back. */
+ const camYaw=yaw+(mode===2?Math.PI:0);
+ const sy=Math.sin(camYaw),cy=Math.cos(camYaw);
+ /* camera forward=(-sy,-cy), camera right=(cy,-sy); v=forward*(-iz)+right*ix */
+ return{x:sy*iz+cy*ix,z:cy*iz-sy*ix};
+}
 const keys={},joyVec={x:0,y:0};
 let jumpHeld=false,downHeld=false,breakHeld=false,placeHeld=false;
 let breakTarget=null,breakProgress=0,attackCd=0,placeCd=0;
@@ -2706,10 +2775,33 @@ const joyEnd=e=>{if(e.pointerId===joyId){joyId=null;joyVec.x=joyVec.y=0;knob.sty
 joy.addEventListener("pointerup",joyEnd);joy.addEventListener("pointercancel",joyEnd);
 let lookId=null,lastLX=0,lastLY=0,downX=0,downY=0,downT=0,downBtn=0;
 const cvs=renderer.domElement;
-const lookPtrs=new Map();let pinchStart=0,pinchDist0=4.6,pinchFov0=78;
+const lookPtrs=new Map();let pinchStart=0,pinchDist0=CAM_DIST_DEFAULT,pinchFov0=CAM_FOV_FIRST;
+/* debug panel: 5 taps on the start-screen version text toggles it */
+let debugOn=false,versionTaps=0,lastVersionTap=0,debugFps=0,debugPanelT=0;
+$("versionText").addEventListener("click",()=>{
+ const now=performance.now();
+ versionTaps=(now-lastVersionTap>2500)?1:versionTaps+1;lastVersionTap=now;
+ if(versionTaps>=5){versionTaps=0;debugOn=!debugOn;
+   $("debugPanel").style.display=debugOn?"block":"none";debugPanelT=0;}
+});
+function updateDebugPanel(now){
+ if(!debugOn||now-debugPanelT<150)return;debugPanelT=now;
+ const names=["First","Third back","Third front"];
+ const deg=((player.yaw*180/Math.PI)%360+360)%360;
+ $("debugPanel").textContent="DEBUG\nFPS: "+Math.round(debugFps)+
+  "\ncamMode: "+camMode+" ("+names[camMode]+")"+
+  "\njoy: "+joyVec.x.toFixed(2)+", "+joyVec.y.toFixed(2)+
+  "\nyaw: "+player.yaw.toFixed(2)+" rad ("+deg.toFixed(0)+"\u00B0)";
+}
+const LOOK_BASE=0.0048;
+function lookDelta(dx,dy){ /* default: drag down looks up, drag right looks right */
+ const k=LOOK_BASE*clamp(+S.settings.lookSensitivity||100,50,150)/100;
+ return{dyaw:(S.settings.invertHorizontal?dx:-dx)*k,
+        dpitch:(S.settings.invertVertical?-dy:dy)*k};
+}
 function applyZoom(ratio){ /* ratio>1 = fingers spread = zoom in */
  if(camMode===0){camera.fov=clamp(pinchFov0/ratio,60,90);camera.updateProjectionMatrix();}
- else camDist=clamp(pinchDist0/ratio,2.2,8);
+ else camDist=clamp(pinchDist0/ratio,1.8,6); /* pinch around the 3.4 default */
 }
 cvs.addEventListener("pointerdown",e=>{
  lookPtrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
@@ -2732,8 +2824,9 @@ cvs.addEventListener("pointermove",e=>{
  if(e.pointerId!==lookId)return;
  const dx=e.clientX-lastLX,dy=e.clientY-lastLY;
  lastLX=e.clientX;lastLY=e.clientY;
- player.yaw-=dx*0.0048;
- player.pitch=clamp(player.pitch-dy*0.0048,-1.45,1.45);
+ const ld=lookDelta(dx,dy);
+ player.yaw+=ld.dyaw;
+ player.pitch=clamp(player.pitch+ld.dpitch,-1.45,1.45);
 });
 function lookEnd(e){
  const wasLook=e.pointerId===lookId;
@@ -2787,6 +2880,7 @@ function toggleCamera(){
  /* cycle: First -> Third Back -> Third Front -> First */
  camMode=camMode===0?1:(camMode===1?2:0);
  S.thirdPerson=camMode!==0;camSnap=true;
+ camera.fov=camMode===0?CAM_FOV_FIRST:CAM_FOV_THIRD;camera.updateProjectionMatrix();
  toast(camMode===0?"📷 First-person camera":
    camMode===1?"📷 Third-person camera (back)":"📷 Third-person camera (front)");
  syncModeUI();saveSoon();
@@ -2816,6 +2910,14 @@ $("btnSound").addEventListener("pointerdown",e=>{
  const on=!(S.settings.music&&S.settings.sound);
  S.settings.music=on;S.settings.sound=on;syncModeUI();
  toast(on?"🔊 Music and sound ON":"🔇 Music and sound OFF");saveSoon();
+});
+$("btnInvertV").addEventListener("pointerdown",e=>{
+ e.preventDefault();e.stopPropagation();initAudio();
+ S.settings.invertVertical=!S.settings.invertVertical;applyLookSettings();saveSoon();
+});
+$("btnInvertH").addEventListener("pointerdown",e=>{
+ e.preventDefault();e.stopPropagation();initAudio();
+ S.settings.invertHorizontal=!S.settings.invertHorizontal;applyLookSettings();saveSoon();
 });
 $("reset").addEventListener("click",()=>{
  if(!confirm("Reset the whole world? Your buildings will be erased."))return;
@@ -2998,7 +3100,9 @@ function updateStats(dt){
 let last=performance.now(),mapT=0,lastStepSin=0,cullT=0,contextT=0,orbitT=0;
 function frame(now){
  requestAnimationFrame(frame);
- const dt=Math.min(0.05,(now-last)/1000);last=now;
+ const rawDt=(now-last)/1000,dt=Math.min(0.05,rawDt);last=now;
+ if(rawDt>0&&rawDt<1)debugFps=debugFps?debugFps+(1/rawDt-debugFps)*0.1:1/rawDt;
+ updateDebugPanel(now);
  if(!playing){ /* living world orbiting behind the start card */
    orbitT+=dt*0.05;elapsed+=dt;
    camera.position.set(30.5+Math.sin(orbitT)*17,15,34+Math.cos(orbitT)*17);
@@ -3019,12 +3123,12 @@ function frame(now){
  if(keys.KeyA||keys.ArrowLeft)ix-=1;
  if(keys.KeyD||keys.ArrowRight)ix+=1;
  const il=Math.hypot(ix,iz);if(il>1){ix/=il;iz/=il;}
- const sy=Math.sin(player.yaw),cy=Math.cos(player.yaw);
+ const mv=moveVector(ix,iz,player.yaw,camMode);
  const inWater=isInWater();
  let speed=(S.fly?9:5.2)*(inWater?0.55:1);
  if(S.mode==="survival"&&S.hunger<=3)speed*=S.hunger<=0?0.7:0.8;
- player.vx=(-sy*-iz+cy*ix)*speed;
- player.vz=(-cy*-iz-sy*ix)*speed;
+ player.vx=mv.x*speed;
+ player.vz=mv.z*speed;
  const wantJump=jumpHeld||keys.Space,wantDown=downHeld||keys.ShiftLeft||keys.ShiftRight;
  if(S.fly)player.vy=(wantJump?6.5:0)-(wantDown?6.5:0);
  else if(inWater){
@@ -3280,7 +3384,7 @@ buildDecor();makeAmbient();spawnVillagers();spawnBats();
 if(!isNightNow())spawnAnimals();else spawnNightMobs();
 wasNight=isNightNow();
 rebuildAll();paintWholeMap();refreshGlow();
-buildHeroSkin();applyInterface();syncStartCard();syncModeUI();renderHotbar();refreshHeld();
+buildHeroSkin();applyInterface();applyLookSettings();syncStartCard();syncModeUI();renderHotbar();refreshHeld();
 updateVitals();renderQuest();drawMinimap();
 animateHero(0,0,false);updateSky(0);updateStats(1);
 requestAnimationFrame(frame);
