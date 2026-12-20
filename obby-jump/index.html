@@ -251,14 +251,17 @@ const sea=new THREE.Mesh(new THREE.PlaneGeometry(320,420),
 sea.rotation.x=-Math.PI/2;sea.position.set(0,-7,fin.z/2);scene.add(sea);
 const cloudGeo=new THREE.SphereGeometry(1,10,8);
 const cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.85});
+const clouds=[];
 for(let i=0;i<16;i++){
   const cl=new THREE.Mesh(cloudGeo,cloudMat);
   const s=1.6+Math.random()*1.8;cl.scale.set(s,s*0.45,s);
   cl.position.set((Math.random()-0.5)*70,16+Math.random()*10,Math.random()*fin.z);
   scene.add(cl);
+  clouds.push({mesh:cl,speed:0.35+Math.random()*0.5});
 }
 // sajawat: bade platform ke kone par ped/pathar, door floating islands
 const trunkMat=mat(0x795548),leafMat=mat(0x2e9e4f),leafMat2=mat(0x43c465),rockMat=mat(0x90a4ae);
+const swayTrees=[];
 function tree(x,y,z,sc){
   const g=new THREE.Group();
   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.22,1.1,7),trunkMat);
@@ -268,6 +271,7 @@ function tree(x,y,z,sc){
   const c2=new THREE.Mesh(new THREE.ConeGeometry(0.65,1.25,8),leafMat2);
   c2.position.y=2.65;c2.castShadow=true;g.add(c2);
   g.position.set(x,y,z);g.scale.setScalar(sc||1);scene.add(g);
+  swayTrees.push({g:g,phase:x*0.7+z*0.43});
 }
 function rock(x,y,z,sc){
   const r=new THREE.Mesh(new THREE.DodecahedronGeometry(0.45,0),rockMat);
@@ -392,6 +396,176 @@ scene.add(player);
 const blob=new THREE.Mesh(new THREE.CircleGeometry(0.55,20),
   new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.28}));
 blob.rotation.x=-Math.PI/2;scene.add(blob);
+// ===== ambient life: lava bubbles/embers, birds, butterflies, sparkles, dust =====
+// sab shared geometry/material, counts chhote — low-end phone friendly
+const amb={bubbles:[],birds:[],butterflies:[],dust:[],dustIdx:0};
+// lava ki dusri parat, ulta behti hui (cross-flow)
+const lavaTex2=lavaTex.clone();lavaTex2.needsUpdate=true;
+lavaTex2.repeat.set(7,9);
+const sea2=new THREE.Mesh(new THREE.PlaneGeometry(320,420),
+  new THREE.MeshBasicMaterial({map:lavaTex2,transparent:true,opacity:0.32}));
+sea2.rotation.x=-Math.PI/2;sea2.position.set(0,-6.85,fin.z/2);scene.add(sea2);
+// lava bubbles: ubharte, phoot-te, phir se
+const bubbleGeo=new THREE.SphereGeometry(0.5,10,8);
+const bubbleMat=new THREE.MeshBasicMaterial({color:0xff9100,transparent:true,opacity:0.85});
+const bubbleMat2=new THREE.MeshBasicMaterial({color:0xffcc02,transparent:true,opacity:0.8});
+function resetBubble(b,randomY){
+  b.mesh.position.set((Math.random()-0.5)*56,-7.1,10+Math.random()*fin.z);
+  b.max=0.5+Math.random()*1.1;b.t=randomY?Math.random():0;
+  b.speed=0.25+Math.random()*0.4;
+}
+for(let i=0;i<26;i++){
+  const m=new THREE.Mesh(bubbleGeo,i%2?bubbleMat:bubbleMat2);
+  scene.add(m);
+  const b={mesh:m,max:1,t:0,speed:0.4};
+  resetBubble(b,true);amb.bubbles.push(b);
+}
+// embers: lava se uth-ti chingaariyan (ek hi Points object)
+const EMBERS=42,emberPos=new Float32Array(EMBERS*3),emberDat=[];
+for(let i=0;i<EMBERS;i++){
+  emberDat.push({x:(Math.random()-0.5)*36,y:-6+Math.random()*9,
+    z:Math.random()*fin.z,v:0.7+Math.random()*1.1,ph:Math.random()*7});
+}
+const emberGeo=new THREE.BufferGeometry();
+emberGeo.setAttribute("position",new THREE.BufferAttribute(emberPos,3));
+const embers=new THREE.Points(emberGeo,new THREE.PointsMaterial({
+  color:0xffb300,size:0.22,transparent:true,opacity:0.9,depthWrite:false}));
+scene.add(embers);
+// birds: chhota jhund, gol-gol udta hai, pankh phadphadate hain
+const birdBodyGeo=new THREE.SphereGeometry(0.34,10,8);
+const birdHeadGeo=new THREE.SphereGeometry(0.2,8,7);
+const birdBeakGeo=new THREE.ConeGeometry(0.09,0.3,6);
+const birdWingGeo=new THREE.BoxGeometry(0.95,0.05,0.42);
+const birdCols=[0x42a5f5,0xef5350,0xffca28,0x66bb6a,0xab47bc,0x26c6da];
+for(let i=0;i<6;i++){
+  const g=new THREE.Group(),cm=mat(birdCols[i]);
+  const body=new THREE.Mesh(birdBodyGeo,cm);
+  body.scale.set(0.85,0.8,1.5);g.add(body);
+  const head=new THREE.Mesh(birdHeadGeo,cm);
+  head.position.set(0,0.18,0.48);g.add(head);
+  const beak=new THREE.Mesh(birdBeakGeo,mat(0xff9100));
+  beak.rotation.x=Math.PI/2;beak.position.set(0,0.15,0.78);g.add(beak);
+  const wl=new THREE.Group(),wr=new THREE.Group();
+  const wlm=new THREE.Mesh(birdWingGeo,cm);wlm.position.x=-0.52;wl.add(wlm);
+  const wrm=new THREE.Mesh(birdWingGeo,cm);wrm.position.x=0.52;wr.add(wrm);
+  wl.position.set(-0.14,0.16,0);wr.position.set(0.14,0.16,0);
+  g.add(wl);g.add(wr);scene.add(g);
+  amb.birds.push({g:g,wl:wl,wr:wr,ph:i*1.05,r:20+i*2.2,h:19+(i%3)*2.4,
+    sp:0.055+ (i%3)*0.008});
+}
+// butterflies: start + checkpoint ke paas
+const bfWingGeo=new THREE.PlaneGeometry(0.42,0.34);
+const bfCols=[0xff4081,0x7c4dff,0xff9100];
+const bfAnchors=[{x:2.6,y:1.6,z:2.4}];
+for(const p of plats)if(p.type===3&&bfAnchors.length<3)
+  bfAnchors.push({x:p.x+2.2,y:p.y+1.5,z:p.z+1.5});
+bfAnchors.forEach((a,i)=>{
+  const g=new THREE.Group();
+  const wm=new THREE.MeshBasicMaterial({color:bfCols[i%3],side:THREE.DoubleSide});
+  const wl=new THREE.Group(),wr=new THREE.Group();
+  const wlm=new THREE.Mesh(bfWingGeo,wm);wlm.rotation.x=-Math.PI/2;wlm.position.x=-0.22;wl.add(wlm);
+  const wrm=new THREE.Mesh(bfWingGeo,wm);wrm.rotation.x=-Math.PI/2;wrm.position.x=0.22;wr.add(wrm);
+  const bd=new THREE.Mesh(new THREE.CylinderGeometry(0.045,0.045,0.42,6),mat(0x37474f));
+  bd.rotation.x=Math.PI/2;g.add(bd);g.add(wl);g.add(wr);scene.add(g);
+  amb.butterflies.push({g:g,wl:wl,wr:wr,a:a,ph:i*2.3});
+});
+// checkpoint sparkles: active checkpoint par uth-ti chamak
+const SPARKS=30,sparkPos=new Float32Array(SPARKS*3),sparkDat=[];
+for(let i=0;i<SPARKS;i++)
+  sparkDat.push({a:Math.random()*7,r:0.6+Math.random()*1.9,
+    y:Math.random()*2.6,v:0.55+Math.random()*0.7});
+const sparkGeo=new THREE.BufferGeometry();
+sparkGeo.setAttribute("position",new THREE.BufferAttribute(sparkPos,3));
+const sparks=new THREE.Points(sparkGeo,new THREE.PointsMaterial({
+  color:0xaef3ff,size:0.17,transparent:true,opacity:0.95,depthWrite:false}));
+scene.add(sparks);
+// landing dust pool
+const dustGeo=new THREE.SphereGeometry(0.16,7,6);
+const dustMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.4});
+for(let i=0;i<24;i++){
+  const m=new THREE.Mesh(dustGeo,dustMat);
+  m.visible=false;scene.add(m);
+  amb.dust.push({mesh:m,life:0,vx:0,vy:0,vz:0});
+}
+function dustPuff(x,y,z){
+  for(let n=0;n<8;n++){
+    const d=amb.dust[amb.dustIdx];amb.dustIdx=(amb.dustIdx+1)%amb.dust.length;
+    const a=Math.random()*Math.PI*2,sp=0.8+Math.random()*1.4;
+    d.mesh.position.set(x,y+0.12,z);
+    d.vx=Math.cos(a)*sp;d.vz=Math.sin(a)*sp;d.vy=0.7+Math.random()*0.8;
+    d.life=0.45;d.mesh.visible=true;d.mesh.scale.setScalar(1);
+  }
+}
+function updateAmbient(dt,t){
+  // lava flow dono disha me + halka glow pulse
+  lavaTex.offset.set(t*0.02,t*0.033);
+  lavaTex2.offset.set(-t*0.014,t*0.021);
+  const glow=0.92+Math.sin(t*2.1)*0.08;
+  sea.material.color.setRGB(glow,glow,glow);
+  for(const b of amb.bubbles){
+    b.t+=dt*b.speed;
+    if(b.t>=1){resetBubble(b,false);continue;}
+    const sc=Math.sin(b.t*Math.PI)*b.max;
+    b.mesh.scale.set(sc,sc*0.75,sc);
+    b.mesh.position.y=-7.1+Math.sin(b.t*Math.PI)*0.55;
+  }
+  for(let i=0;i<EMBERS;i++){
+    const e=emberDat[i];
+    e.y+=e.v*dt;e.x+=Math.sin(t*1.7+e.ph)*dt*0.7;
+    if(e.y>pos.y+7){e.y=-6.4;e.x=pos.x+(Math.random()-0.5)*36;e.z=pos.z+(Math.random()-0.5)*46;}
+    emberPos[i*3]=e.x;emberPos[i*3+1]=e.y;emberPos[i*3+2]=e.z;
+  }
+  emberGeo.attributes.position.needsUpdate=true;
+  // clouds drift + wrap
+  for(const c of clouds){
+    c.mesh.position.x+=c.speed*dt;
+    if(c.mesh.position.x>46)c.mesh.position.x=-46;
+  }
+  // ped halke jhoolte hain
+  for(const tr of swayTrees)tr.g.rotation.z=Math.sin(t*1.25+tr.phase)*0.032;
+  // birds: course ke upar gol chakkar, pankh flap
+  const bcx=0,bcz=fin.z/2;
+  for(const b of amb.birds){
+    const a=t*b.sp*6.28+b.ph;
+    const px=bcx+Math.cos(a)*b.r,pz=bcz+Math.sin(a)*b.r*1.7;
+    b.g.position.set(px,b.h+Math.sin(t*1.6+b.ph)*0.7,pz);
+    b.g.rotation.y=Math.atan2(-Math.sin(a)*b.r,Math.cos(a)*b.r*1.7)+Math.PI/2;
+    b.g.rotation.z=0.18;
+    const flap=Math.sin(t*10+b.ph*3)*0.75;
+    b.wl.rotation.z=flap;b.wr.rotation.z=-flap;
+  }
+  // butterflies: anchor ke aas-paas bhatakti hain
+  for(const bf of amb.butterflies){
+    const a=bf.a,tt=t*0.55+bf.ph;
+    bf.g.position.set(
+      a.x+Math.sin(tt*1.3)*2.1,
+      a.y+Math.sin(t*2.1+bf.ph)*0.4,
+      a.z+Math.cos(tt)*2.1);
+    bf.g.rotation.y=Math.atan2(Math.cos(tt*1.3),-Math.sin(tt));
+    const flap=Math.sin(t*17+bf.ph)*0.95;
+    bf.wl.rotation.z=flap;bf.wr.rotation.z=-flap;
+  }
+  // sparkles active checkpoint (spawn) ke chaaron or
+  for(let i=0;i<SPARKS;i++){
+    const d=sparkDat[i];
+    d.y+=d.v*dt;if(d.y>2.8)d.y=0.1;
+    const a=d.a+t*0.9;
+    sparkPos[i*3]=spawn.x+Math.cos(a)*d.r;
+    sparkPos[i*3+1]=spawn.y+d.y;
+    sparkPos[i*3+2]=spawn.z+Math.sin(a)*d.r;
+  }
+  sparkGeo.attributes.position.needsUpdate=true;
+  // dust
+  for(const d of amb.dust){
+    if(d.life<=0)continue;
+    d.life-=dt;
+    if(d.life<=0){d.mesh.visible=false;continue;}
+    d.mesh.position.x+=d.vx*dt;d.mesh.position.z+=d.vz*dt;
+    d.mesh.position.y+=d.vy*dt;d.vy-=2.2*dt;
+    d.mesh.scale.setScalar(0.6+d.life*1.6);
+  }
+}
+
 
 // audio: chhoti beeps, pehle touch ke baad hi banti hain
 let audioCtx=null;
@@ -512,10 +686,10 @@ function animate(){
     }
   }
   for(const s of spinners)s.bar.rotation.y=t*1.7+s.plat.phase;
-  lavaTex.offset.set(t*0.008,t*0.013);
   for(const cm of checkpointMats)cm.emissiveIntensity=0.55+Math.sin(t*3.2)*0.35;
   for(const c of coins){
-    if(!c.got){c.mesh.rotation.z=t*3;c.mesh.position.x=c.plat.x;c.mesh.position.y=c.plat.y+1.15;}
+    if(!c.got){c.mesh.rotation.z=t*3;c.mesh.position.x=c.plat.x;
+      c.mesh.position.y=c.plat.y+1.15+Math.sin(t*2.6+c.plat.z)*0.16;}
   }
   flag.rotation.y=Math.sin(t*2.2)*0.18;
   {const fp=flagGeo.attributes.position;
@@ -608,7 +782,9 @@ function animate(){
   }
   player.position.copy(pos);
   player.rotation.y=faceAngle;
-  if(grounded&&!player.userData.wasGrounded&&vel.y<=0)player.userData.squash=1;
+  if(grounded&&!player.userData.wasGrounded&&vel.y<=0){
+    player.userData.squash=1;dustPuff(pos.x,pos.y,pos.z);
+  }
   player.userData.wasGrounded=grounded;
   player.userData.squash=Math.max(0,(player.userData.squash||0)-dt*6);
   const sq=player.userData.squash;
@@ -627,6 +803,13 @@ function animate(){
   const hAbove=Math.max(0,pos.y-blobY);
   blob.material.opacity=Math.max(0.08,0.3-hAbove*0.03);
   const bs=Math.max(0.5,1-hAbove*0.05);blob.scale.set(bs,bs,1);
+  // idle: khade-khade saans jaisa halka bob
+  if(grounded&&Math.hypot(vel.x,vel.z)<0.6&&!won){
+    player.position.y+=Math.sin(t*2.3)*0.035;
+    armL.rotation.x=Math.sin(t*2.3)*0.08;
+    armR.rotation.x=-Math.sin(t*2.3)*0.08;
+  }
+  updateAmbient(dt,t);
   // camera follow (yaw ke peeche)
   camTarget.set(pos.x+Math.sin(camYaw)*11.5,pos.y+7.5,pos.z+Math.cos(camYaw)*11.5);
   camera.position.lerp(camTarget,0.09);
