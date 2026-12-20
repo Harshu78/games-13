@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Obby Jump 3D</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,sans-serif;background:#79c7f2;overflow:hidden;touch-action:none;color:#fff}
+#game{position:relative;max-width:560px;margin:0 auto}
+canvas{display:block;width:100%;height:72vh;border-radius:0 0 16px 16px}
+#hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:10px 14px;font-weight:800;text-shadow:0 2px 4px rgba(0,0,0,.45);font-size:15px;pointer-events:none}
+#stagebar{position:absolute;top:38px;left:14px;right:14px;height:8px;border-radius:4px;background:rgba(0,0,0,.3);pointer-events:none}
+#stagefill{height:100%;width:0;border-radius:4px;background:#ffd23f;transition:width .4s}
+#msg{position:absolute;top:54px;left:0;right:0;text-align:center;font-weight:800;text-shadow:0 2px 4px rgba(0,0,0,.5);pointer-events:none;padding:0 10px}
+#controls{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;max-width:560px;margin:0 auto}
+#joy{width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.35);position:relative;flex:none}
+#stick{width:52px;height:52px;border-radius:50%;background:#fff;position:absolute;left:34px;top:34px;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+#jump{width:92px;height:92px;border-radius:50%;border:0;background:#ffd23f;color:#5b4300;font-size:18px;font-weight:900;box-shadow:0 5px 0 #d9a400;flex:none}
+#jump:active{transform:translateY(4px);box-shadow:0 1px 0 #d9a400}
+</style>
+</head>
+<body>
+<div id="game">
+<div id="hud"><span>🏁 Stage <span id="stage">1</span>/10</span><span>⭐ <span id="coins">0</span>/<span id="cointotal">0</span></span><span>⏱ <span id="time">0</span>s</span><span>💀 <span id="deaths">0</span></span></div>
+<div id="stagebar"><div id="stagefill"></div></div>
+<div id="msg">Stage 1: platform par kud-kud ke checkpoint tak jao!</div>
+</div>
+<div id="controls"><div id="joy"><div id="stick"></div></div><button id="jump">JUMP</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+<script>
+"use strict";
+/* Obby Jump 3D — chhota Roblox-style obby: 10 stages, checkpoints,
+   kill bricks, moving/vanishing platforms, spinner, trampoline, speed pad.
+   Physics constants (jump check): speed 7.2, jumpVel 10.2, gravity 24
+   -> max jump height 2.17, max jump distance ~6.1 (same height). */
+const SPEED=7.2,JUMP_V=10.2,GRAV=24,TRAMP_V=16.5;
+
+// COURSE-BEGIN (pure data, no THREE — tested headless)
+// step = [dx, dy, gap, size, type]
+// type: 0 normal, 2 moving-x, 3 checkpoint, 4 finish, 5 spinner,
+//       6 vanishing, 7 trampoline, 8 speed pad, 9 elevator, 10 normal+kill brick
+const STAGES=[
+ // 1: easy hops seekho
+ [[0,.3,1.6,4.4,0],[2.4,.3,1.8,4.4,0],[-3,.3,1.8,4.4,0],[1.5,.3,2,4.4,0]],
+ // 2: red kill bricks — unke upar se kudo, chhuna mat!
+ [[0,.3,1.8,5,10],[-2.5,.3,1.8,5,10],[3,.3,2,5,10],[0,.3,2,4.4,0]],
+ // 3: moving platforms — timing rakho
+ [[0,.3,2,4.4,2],[0,.3,2.4,4.4,0],[0,.3,2,4.4,2],[0,.3,2.4,4.4,2]],
+ // 4: vanishing platforms — rukna mat, gayab ho jayenge!
+ [[0,.3,1.8,4.2,6],[2.4,.3,1.8,4.2,6],[-3,.3,1.8,4.2,6],[1.5,.3,2,4.2,6],[0,.3,2,4.4,0]],
+ // 5: trampoline — uncha kudo
+ [[0,0,1.8,4.4,7],[0,3.2,3.6,4.6,0],[2.6,.3,2,4.2,0],[-3,.3,2,4.2,7],[0,3.2,3.6,4.6,0]],
+ // 6: spinner — ghumti hui laal patti se bacho
+ [[0,.3,2,6.4,5],[0,.3,2.2,4.4,0],[2.6,.3,2,6.4,5],[-2.6,.3,2.2,4.4,0]],
+ // 7: speed pad — tez bhaago, lambi khaai paar karo
+ [[0,0,1.8,5,8],[0,.2,6,6,0],[2.6,.3,2,4.2,0],[0,0,1.8,5,8],[-2.6,.2,6,6,0]],
+ // 8: elevator + moving + vanishing combo
+ [[0,.3,2,4.4,9],[0,1.6,2.2,4.2,0],[0,.3,2,4.2,2],[0,.3,2,4.2,6],[0,.3,2.2,4.4,0]],
+ // 9: kill brick + spinner + trampoline combo
+ [[0,.3,1.8,5,10],[2.6,.3,2,6.4,5],[-2.6,0,2,4.4,7],[0,3.2,3.6,4.6,10],[0,.3,2,4.2,0]],
+ // 10: sab kuch, chhote platform, bade gap — final!
+ [[0,.3,2.4,3.6,6],[2.8,.3,2.6,3.6,2],[-3.4,.3,2.6,4.6,10],[1.8,.3,2.4,6,5],[0,0,2,4.2,7],[0,3.2,3.8,5,0]]
+];
+const STAGE_TIPS=[
+ "Stage 1: platform par kud-kud ke checkpoint tak jao!",
+ "Stage 2: laal kill brick ko chhuna mat, upar se kudo!",
+ "Stage 3: hilne wale platform par timing se kudo!",
+ "Stage 4: ye platform gayab ho jayenge, rukna mat!",
+ "Stage 5: trampoline par uncha kudo!",
+ "Stage 6: ghumti patti se bach ke niklo!",
+ "Stage 7: speed pad se tez bhaago, lambi khaai paar karo!",
+ "Stage 8: lift, moving aur vanishing — sab saath!",
+ "Stage 9: kill brick, spinner, trampoline combo!",
+ "Stage 10: final stage, sab kuch ek saath. All the best!"
+];
+function buildCourse(){
+  const plats=[],killBricks=[];
+  let cx=0,cy=0,cz=0,prevD=8;
+  plats.push({x:0,y:0,z:0,w:8,d:8,type:0,stage:0});
+  STAGES.forEach((steps,si)=>{
+    for(const s of steps){
+      cx+=s[0];cy+=s[1];cz-=prevD/2+s[2]+s[3]/2;
+      const type=s[4]===10?0:s[4];
+      plats.push({x:cx,y:cy,z:cz,w:s[3],d:s[3],type:type,stage:si+1});
+      if(s[4]===10)killBricks.push({x:cx,y:cy+0.28,z:cz,w:s[3]*0.72,h:0.56,d:0.85});
+      prevD=s[3];
+    }
+    // checkpoint pad, stage ke end me
+    cz-=prevD/2+2+3;cy+=0.2;
+    plats.push({x:cx,y:cy,z:cz,w:6,d:6,type:3,stage:si+1});
+    prevD=6;
+  });
+  // finish pad
+  cz-=prevD/2+2.2+5;cy+=0.2;
+  plats.push({x:cx,y:cy,z:cz,w:10,d:10,type:4,stage:10});
+  return {plats:plats,killBricks:killBricks};
+}
+// COURSE-END
+
+const holder=document.getElementById("game");
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+holder.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x79c7f2);
+scene.fog=new THREE.Fog(0x79c7f2,45,120);
+const camera=new THREE.PerspectiveCamera(60,1,0.1,220);
+function resize(){
+  const w=holder.clientWidth,h=innerHeight*0.72;
+  renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+addEventListener("resize",resize);
+scene.add(new THREE.HemisphereLight(0xffffff,0x66aa66,0.95));
+const sun=new THREE.DirectionalLight(0xffffff,1.6);
+sun.castShadow=true;
+sun.shadow.camera.left=-26;sun.shadow.camera.right=26;
+sun.shadow.camera.top=26;sun.shadow.camera.bottom=-26;
+sun.shadow.mapSize.set(1024,1024);
+scene.add(sun);scene.add(sun.target);
+
+const course=buildCourse();
+const COLORS={0:0x58b368,2:0xab7be8,3:0x26c6da,4:0xffd23f,5:0xffb74d,6:0xf48fb1,7:0x7e57c2,8:0xffee58,9:0x4db6ac};
+const geoCache={},matCache={};
+function boxGeo(w,h,d){
+  const k=w+"x"+h+"x"+d;
+  return geoCache[k]||(geoCache[k]=new THREE.BoxGeometry(w,h,d));
+}
+function mat(color){
+  return matCache[color]||(matCache[color]=new THREE.MeshLambertMaterial({color:color}));
+}
+const plats=[];
+for(const p of course.plats){
+  const material=p.type===6
+    ?new THREE.MeshLambertMaterial({color:COLORS[6],transparent:true})
+    :mat(COLORS[p.type]);
+  const m=new THREE.Mesh(boxGeo(p.w,0.7,p.d),material);
+  m.position.set(p.x,p.y-0.35,p.z);
+  m.receiveShadow=true;m.castShadow=true;
+  scene.add(m);
+  plats.push(Object.assign({},p,{mesh:m,baseX:p.x,baseY:p.y,prevX:p.x,prevY:p.y,
+    phase:Math.abs(p.z)*0.35,vanishT:-1,solid:true,respawnT:0}));
+}
+// trampoline / speed pad tops
+for(const p of plats){
+  if(p.type===7||p.type===8){
+    const top=new THREE.Mesh(boxGeo(p.w*0.7,0.18,p.d*0.7),
+      mat(p.type===7?0xff4081:0xff9100));
+    top.position.set(p.x,p.y+0.09,p.z);scene.add(top);
+  }
+}
+// kill bricks (bright red)
+const killMat=mat(0xe53935);
+for(const k of course.killBricks){
+  const m=new THREE.Mesh(boxGeo(k.w,k.h,k.d),killMat);
+  m.position.set(k.x,k.y,k.z);m.castShadow=true;scene.add(m);
+}
+// spinners
+const spinners=[];
+for(const p of plats){
+  if(p.type===5){
+    const bar=new THREE.Mesh(boxGeo(7.4,0.5,0.7),killMat);
+    bar.position.set(p.x,p.y+0.85,p.z);bar.castShadow=true;scene.add(bar);
+    const hub=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.35,1.1,12),mat(0x37474f));
+    hub.position.set(p.x,p.y+0.55,p.z);scene.add(hub);
+    spinners.push({bar:bar,plat:p});
+  }
+}
+// checkpoint number signs + flags
+function signSprite(text){
+  const c=document.createElement("canvas");c.width=c.height=128;
+  const g=c.getContext("2d");
+  g.fillStyle="#ffffff";g.beginPath();g.arc(64,64,58,0,7);g.fill();
+  g.lineWidth=8;g.strokeStyle="#26c6da";g.stroke();
+  g.fillStyle="#123";g.font="bold 62px system-ui,sans-serif";
+  g.textAlign="center";g.textBaseline="middle";g.fillText(text,64,68);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));
+  sp.scale.set(2.2,2.2,1);return sp;
+}
+for(const p of plats){
+  if(p.type===3){
+    const s=signSprite(String(p.stage));
+    s.position.set(p.x,p.y+3.1,p.z);scene.add(s);
+  }
+}
+const fin=plats[plats.length-1];
+const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,5.5,8),mat(0xffffff));
+pole.position.set(fin.x,fin.y+2.75,fin.z-2);scene.add(pole);
+const flag=new THREE.Mesh(boxGeo(2,1.2,0.08),new THREE.MeshBasicMaterial({color:0xff4081}));
+flag.position.set(fin.x+1.05,fin.y+4.9,fin.z-2);scene.add(flag);
+const finSign=signSprite("★");
+finSign.position.set(fin.x,fin.y+6.6,fin.z-2);scene.add(finSign);
+// lava sea + clouds
+const sea=new THREE.Mesh(new THREE.PlaneGeometry(320,420),
+  new THREE.MeshBasicMaterial({color:0xff7043}));
+sea.rotation.x=-Math.PI/2;sea.position.set(0,-7,fin.z/2);scene.add(sea);
+const cloudGeo=new THREE.SphereGeometry(1,10,8);
+const cloudMat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.85});
+for(let i=0;i<16;i++){
+  const cl=new THREE.Mesh(cloudGeo,cloudMat);
+  const s=1.6+Math.random()*1.8;cl.scale.set(s,s*0.45,s);
+  cl.position.set((Math.random()-0.5)*70,16+Math.random()*10,Math.random()*fin.z);
+  scene.add(cl);
+}
+// stars (coins) on every 4th ordinary platform
+const coinGeo=new THREE.CylinderGeometry(0.45,0.45,0.12,18);
+const coinMat=new THREE.MeshBasicMaterial({color:0xffd23f});
+const coins=[];
+plats.forEach((p,i)=>{
+  if(i>0&&i%4===0&&p.type!==3&&p.type!==4){
+    const c=new THREE.Mesh(coinGeo,coinMat);
+    c.rotation.x=Math.PI/2;c.position.set(p.x,p.y+1.15,p.z);
+    scene.add(c);coins.push({mesh:c,got:false,plat:p});
+  }
+});
+document.getElementById("cointotal").textContent=coins.length;
+
+// blocky hero
+const player=new THREE.Group();
+function pbox(w,h,d,color,x,y,z){
+  const m=new THREE.Mesh(boxGeo(w,h,d),mat(color));
+  m.position.set(x,y,z);m.castShadow=true;player.add(m);return m;
+}
+pbox(0.72,0.8,0.42,0xff7043,0,1.05,0);
+pbox(0.62,0.62,0.62,0xffe0b2,0,1.78,0);
+pbox(0.66,0.2,0.66,0x37474f,0,2.16,0);
+const armL=pbox(0.26,0.78,0.26,0xffe0b2,-0.52,1.05,0);
+const armR=pbox(0.26,0.78,0.26,0xffe0b2,0.52,1.05,0);
+const legL=pbox(0.3,0.68,0.3,0x3949ab,-0.2,0.34,0);
+const legR=pbox(0.3,0.68,0.3,0x3949ab,0.2,0.34,0);
+scene.add(player);
+// soft blob shadow to judge landing (real shadow bhi hai)
+const blob=new THREE.Mesh(new THREE.CircleGeometry(0.55,20),
+  new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0.28}));
+blob.rotation.x=-Math.PI/2;scene.add(blob);
+
+// audio: chhoti beeps, pehle touch ke baad hi banti hain
+let audioCtx=null;
+function beep(freq,dur,type){
+  if(!audioCtx)return;
+  try{
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||"sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(0.12,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+dur);
+    o.connect(g);g.connect(audioCtx.destination);
+    o.start();o.stop(audioCtx.currentTime+dur);
+  }catch(e){}
+}
+function initAudio(){
+  if(!audioCtx){
+    try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}
+  }
+  if(audioCtx&&audioCtx.state==="suspended")audioCtx.resume();
+}
+addEventListener("pointerdown",initAudio);
+addEventListener("keydown",initAudio);
+
+// game state
+const pos=new THREE.Vector3(0,0.2,2),vel=new THREE.Vector3();
+const spawn=new THREE.Vector3(0,0.2,2);
+let grounded=false,groundPlat=null,coyote=0,jumpBuffer=0,boostT=0;
+let deaths=0,coinCount=0,stage=1,won=false;
+let startT=performance.now(),elapsed=0,faceAngle=Math.PI,walkT=0,camYaw=0;
+const keys={};let joyVec={x:0,y:0};
+const $=id=>document.getElementById(id);
+function msg(t){$("msg").textContent=t;}
+function setStage(n){
+  stage=Math.min(10,n);
+  $("stage").textContent=stage;
+  $("stagefill").style.width=((stage-1)/10*100)+"%";
+}
+function die(why){
+  deaths++;$("deaths").textContent=deaths;
+  beep(160,0.25,"sawtooth");
+  msg(why+" Checkpoint se phir try karo 💪");
+  pos.copy(spawn);vel.set(0,0,0);boostT=0;
+}
+function win(){
+  won=true;
+  $("stagefill").style.width="100%";
+  beep(660,0.15);setTimeout(()=>beep(880,0.15),140);setTimeout(()=>beep(1320,0.3),300);
+  msg("🎉 Jeet gaye! Time "+elapsed.toFixed(0)+"s · Stars "+coinCount+"/"+coins.length+
+      " · Deaths "+deaths+" — phir khelne ke liye JUMP dabao");
+}
+function doJump(){
+  if(won){location.reload();return;}
+  jumpBuffer=0.12;
+}
+$("jump").addEventListener("pointerdown",e=>{e.preventDefault();doJump();});
+addEventListener("keydown",e=>{
+  keys[e.key.toLowerCase()]=true;
+  if(e.key===" "){e.preventDefault();if(!e.repeat)doJump();}
+});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+// joystick
+const joy=$("joy"),stick=$("stick");let joyId=null;
+joy.addEventListener("pointerdown",e=>{joyId=e.pointerId;joy.setPointerCapture(joyId);moveJoy(e);});
+joy.addEventListener("pointermove",e=>{if(e.pointerId===joyId)moveJoy(e);});
+function endJoy(e){
+  if(e.pointerId===joyId){joyId=null;joyVec={x:0,y:0};
+    stick.style.left="34px";stick.style.top="34px";}
+}
+joy.addEventListener("pointerup",endJoy);
+joy.addEventListener("pointercancel",endJoy);
+function moveJoy(e){
+  const r=joy.getBoundingClientRect();
+  let dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+  const len=Math.hypot(dx,dy),max=38;
+  if(len>max){dx*=max/len;dy*=max/len;}
+  stick.style.left=(34+dx)+"px";stick.style.top=(34+dy)+"px";
+  joyVec={x:dx/max,y:dy/max};
+}
+// drag canvas = camera ghumao
+let dragId=null,dragX=0;
+renderer.domElement.addEventListener("pointerdown",e=>{
+  dragId=e.pointerId;dragX=e.clientX;
+  renderer.domElement.setPointerCapture(dragId);
+});
+renderer.domElement.addEventListener("pointermove",e=>{
+  if(e.pointerId===dragId){camYaw-=(e.clientX-dragX)*0.008;dragX=e.clientX;}
+});
+function endDrag(e){if(e.pointerId===dragId)dragId=null;}
+renderer.domElement.addEventListener("pointerup",endDrag);
+renderer.domElement.addEventListener("pointercancel",endDrag);
+
+const clock=new THREE.Clock();
+const camTarget=new THREE.Vector3();
+function animate(){
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),0.033),t=performance.now()/1000;
+  if(!won)elapsed=(performance.now()-startT)/1000;
+  $("time").textContent=elapsed.toFixed(0);
+  // moving / elevator platforms (+ player ko saath le jao)
+  for(const p of plats){
+    p.prevX=p.x;p.prevY=p.y;
+    if(p.type===2){p.x=p.baseX+Math.sin(t*1.05+p.phase)*2.6;p.mesh.position.x=p.x;}
+    if(p.type===9){p.y=p.baseY+Math.sin(t*0.9+p.phase)*1.3;p.mesh.position.y=p.y-0.35;}
+    if(p===groundPlat&&grounded){
+      pos.x+=p.x-p.prevX;pos.y+=p.y-p.prevY;
+    }
+    // vanishing logic
+    if(p.type===6){
+      if(p.vanishT>=0){
+        p.vanishT+=dt;
+        p.mesh.material.opacity=Math.max(0,1-p.vanishT/0.9);
+        if(p.vanishT>=0.9){p.solid=false;p.vanishT=-1;p.respawnT=2.4;
+          p.mesh.visible=false;}
+      }else if(!p.solid){
+        p.respawnT-=dt;
+        if(p.respawnT<=0){p.solid=true;p.mesh.visible=true;p.mesh.material.opacity=1;}
+      }
+    }
+  }
+  for(const s of spinners)s.bar.rotation.y=t*1.7+s.plat.phase;
+  for(const c of coins){
+    if(!c.got){c.mesh.rotation.z=t*3;c.mesh.position.x=c.plat.x;c.mesh.position.y=c.plat.y+1.15;}
+  }
+  flag.rotation.y=Math.sin(t*3)*0.25;
+
+  if(!won){
+    // input, camera yaw ke hisaab se
+    let ix=joyVec.x,iz=joyVec.y;
+    if(keys["a"]||keys["arrowleft"])ix-=1;
+    if(keys["d"]||keys["arrowright"])ix+=1;
+    if(keys["w"]||keys["arrowup"])iz-=1;
+    if(keys["s"]||keys["arrowdown"])iz+=1;
+    const len=Math.hypot(ix,iz);
+    if(len>1){ix/=len;iz/=len;}
+    const sin=Math.sin(camYaw),cos=Math.cos(camYaw);
+    // forward = (-sin,0,-cos), right = (cos,0,-sin)
+    const mx=(cos*ix+sin*iz),mz=(-sin*ix+cos*iz);
+    boostT=Math.max(0,boostT-dt);
+    const speed=SPEED*(boostT>0?1.7:1);
+    vel.x=mx*speed;vel.z=mz*speed;
+    if(len>0.15){faceAngle=Math.atan2(mx,mz);walkT+=dt*(boostT>0?16:11);}
+    // jump: coyote time + buffer
+    coyote=grounded?0.12:Math.max(0,coyote-dt);
+    jumpBuffer=Math.max(0,jumpBuffer-dt);
+    if(jumpBuffer>0&&coyote>0){
+      vel.y=JUMP_V;grounded=false;groundPlat=null;coyote=0;jumpBuffer=0;
+      beep(440,0.09);
+    }
+    vel.y=Math.max(vel.y-GRAV*dt,-26);
+    const prevY=pos.y;
+    pos.addScaledVector(vel,dt);
+    grounded=false;const wasPlat=groundPlat;groundPlat=null;
+    for(const p of plats){
+      if(!p.solid)continue;
+      if(Math.abs(pos.x-p.x)<=p.w/2+0.25&&Math.abs(pos.z-p.z)<=p.d/2+0.25){
+        if(prevY>=p.y-0.3&&pos.y<=p.y&&vel.y<=0){
+          pos.y=p.y;grounded=true;groundPlat=p;
+          if(p.type===7){ // trampoline
+            vel.y=TRAMP_V;grounded=false;groundPlat=null;beep(720,0.14,"triangle");
+            msg("🌀 Trampoline!");
+          }else{
+            vel.y=0;
+            if(p.type===8&&boostT<=0){boostT=1.6;beep(980,0.12,"triangle");msg("⚡ Speed boost!");}
+            if(p.type===6&&p.vanishT<0)p.vanishT=0;
+            if(p.type===3&&spawn.z!==p.z){
+              spawn.set(p.x,p.y+0.2,p.z);
+              beep(660,0.12);setTimeout(()=>beep(990,0.18),110);
+              if(p.stage>=10){setStage(10);msg("🚩 Last checkpoint! Finish pad saamne hai 🏁");}
+              else{setStage(p.stage+1);msg("🚩 Checkpoint! "+STAGE_TIPS[p.stage]);}
+            }
+            if(p.type===4)win();
+          }
+          break;
+        }
+      }
+    }
+    if(!grounded&&wasPlat&&wasPlat.type===6&&wasPlat.solid&&wasPlat.vanishT<0)
+      wasPlat.vanishT=0;
+    // kill bricks
+    for(const k of course.killBricks){
+      if(Math.abs(pos.x-k.x)<k.w/2+0.3&&Math.abs(pos.z-k.z)<k.d/2+0.3&&
+         pos.y<k.y+k.h/2&&pos.y+1.6>k.y-k.h/2){
+        die("🔴 Kill brick chhu liya!");break;
+      }
+    }
+    // spinners knockback
+    if(!won)for(const s of spinners){
+      const p=s.plat;
+      if(Math.abs(pos.y-p.y)<1.5){
+        const dx=pos.x-p.x,dz=pos.z-p.z,a=s.bar.rotation.y;
+        const along=Math.abs(dx*Math.cos(a)-dz*Math.sin(a));
+        const across=Math.abs(dx*Math.sin(a)+dz*Math.cos(a));
+        if(along<3.8&&across<0.55&&Math.hypot(dx,dz)>0.4){
+          vel.y=7.5;pos.x+=dx*0.7;pos.z+=dz*0.7;
+          beep(220,0.15,"square");msg("💫 Spinner ne dhakka diya!");
+        }
+      }
+    }
+    if(pos.y<-5.5)die("🌋 Neeche gir gaye!");
+    for(const c of coins){
+      if(!c.got&&pos.distanceTo(c.mesh.position)<1.3){
+        c.got=true;c.mesh.visible=false;coinCount++;
+        $("coins").textContent=coinCount;beep(1180,0.1);
+      }
+    }
+  }
+  player.position.copy(pos);
+  player.rotation.y=faceAngle;
+  const swing=grounded?Math.sin(walkT)*0.7:0.55;
+  armL.rotation.x=swing;armR.rotation.x=-swing;
+  legL.rotation.x=-swing;legR.rotation.x=swing;
+  // blob shadow: neeche sabse uncha platform dhundho
+  let blobY=-6.9;
+  for(const p of plats){
+    if(p.solid&&Math.abs(pos.x-p.x)<=p.w/2&&Math.abs(pos.z-p.z)<=p.d/2&&
+       p.y<=pos.y+0.1&&p.y>blobY)blobY=p.y;
+  }
+  blob.position.set(pos.x,blobY+0.03,pos.z);
+  const hAbove=Math.max(0,pos.y-blobY);
+  blob.material.opacity=Math.max(0.08,0.3-hAbove*0.03);
+  const bs=Math.max(0.5,1-hAbove*0.05);blob.scale.set(bs,bs,1);
+  // camera follow (yaw ke peeche)
+  camTarget.set(pos.x+Math.sin(camYaw)*11.5,pos.y+7.5,pos.z+Math.cos(camYaw)*11.5);
+  camera.position.lerp(camTarget,0.09);
+  camera.lookAt(pos.x,pos.y+1.6,pos.z);
+  sun.position.set(pos.x+18,pos.y+30,pos.z+12);
+  sun.target.position.copy(pos);
+  renderer.render(scene,camera);
+}
+resize();
+camera.position.set(0,8,14);
+animate();
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Candy Match</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin:0; font-family: system-ui, sans-serif; background: linear-gradient(160deg,#2b1055,#7597de); color:#fff; min-height:100vh; display:flex; justify-content:center; }
+  main { width:min(94vw,420px); padding:18px 0 28px; text-align:center; }
+  h1 { margin:4px 0 2px; font-size:34px; }
+  p { margin:4px 0 14px; opacity:.92; }
+  .hud { display:flex; gap:10px; margin-bottom:12px; }
+  .hud div { flex:1; background:rgba(255,255,255,.16); border-radius:14px; padding:8px 4px; }
+  .hud b { display:block; font-size:22px; }
+  .hud span { font-size:12px; text-transform:uppercase; letter-spacing:.06em; opacity:.85; }
+  #board { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; background:rgba(0,0,0,.25); padding:8px; border-radius:18px; touch-action:manipulation; }
+  .cell { aspect-ratio:1; border:0; border-radius:14px; font-size:clamp(26px,9vw,40px); line-height:1; cursor:pointer; transition:transform .12s, box-shadow .12s; }
+  .cell:active { transform:scale(.92); }
+  .cell.selected { box-shadow:0 0 0 3px #fff, 0 0 18px #fff; transform:scale(1.08); }
+  .cell.pop { animation:pop .25s ease; }
+  @keyframes pop { 50% { transform:scale(1.25) rotate(8deg); } }
+  .c0{background:#ff5d8f}.c1{background:#ffb703}.c2{background:#06d6a0}.c3{background:#4cc9f0}.c4{background:#b388ff}
+  #msg { min-height:28px; font-size:18px; font-weight:700; margin:14px 0 8px; }
+  #again { border:0; border-radius:999px; padding:12px 26px; font-size:17px; font-weight:800; background:#fff; color:#2b1055; cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <h1>🍬 Candy Match</h1>
+  <p>Tap two candies next to each other to swap them. Match 3 or more!</p>
+  <div class="hud">
+    <div><b id="score">0</b><span>Score</span></div>
+    <div><b id="moves">20</b><span>Moves</span></div>
+    <div><b id="best">0</b><span>Best</span></div>
+  </div>
+  <div id="board" aria-label="Candy Match board"></div>
+  <div id="msg">Your turn!</div>
+  <button id="again">New game</button>
+</main>
+<script>
+const N = 6, TYPES = ["🍓","🍋","🍏","🫐","🍇"];
+let board = [], selected = null, score = 0, moves = 20, busy = false;
+let best = 0;
+const $ = id => document.getElementById(id);
+const rand = () => Math.floor(Math.random() * TYPES.length);
+const at = (r,c) => board[r*N+c];
+
+function freshBoard() {
+  do {
+    board = Array.from({length:N*N}, rand);
+  } while (findMatches().size || !hasMove());
+}
+function findMatches() {
+  const hit = new Set();
+  for (let r=0;r<N;r++) for (let c=0;c<N;c++) {
+    const v = at(r,c);
+    if (c+2<N && v===at(r,c+1) && v===at(r,c+2)) [0,1,2].forEach(k=>hit.add(r*N+c+k));
+    if (r+2<N && v===at(r+1,c) && v===at(r+2,c)) [0,1,2].forEach(k=>hit.add((r+k)*N+c));
+  }
+  return hit;
+}
+function swap(a,b){ [board[a],board[b]] = [board[b],board[a]]; }
+function neighbours(a,b){
+  const ar=Math.floor(a/N), ac=a%N, br=Math.floor(b/N), bc=b%N;
+  return Math.abs(ar-br)+Math.abs(ac-bc) === 1;
+}
+function hasMove(){
+  for (let i=0;i<N*N;i++){
+    const r=Math.floor(i/N), c=i%N;
+    for (const j of [c+1<N?i+1:-1, r+1<N?i+N:-1]) {
+      if (j<0) continue;
+      swap(i,j); const ok = findMatches().size>0; swap(i,j);
+      if (ok) return true;
+    }
+  }
+  return false;
+}
+function render(pop=new Set()){
+  $("board").innerHTML = board.map((v,i)=>
+    `<button class="cell c${v}${i===selected?" selected":""}${pop.has(i)?" pop":""}" data-i="${i}" aria-label="${TYPES[v]}">${TYPES[v]}</button>`
+  ).join("");
+  $("score").textContent = score;
+  $("moves").textContent = moves;
+  $("best").textContent = Math.max(best, score);
+}
+function collapse(hit){
+  for (let c=0;c<N;c++){
+    const keep = [];
+    for (let r=N-1;r>=0;r--) if (!hit.has(r*N+c)) keep.push(at(r,c));
+    while (keep.length<N) keep.push(rand());
+    for (let r=N-1,i=0;r>=0;r--,i++) board[r*N+c]=keep[i];
+  }
+}
+async function resolve(){
+  let chain = 0, hit;
+  while ((hit = findMatches()).size) {
+    chain++;
+    score += hit.size * 10 * chain;
+    render(hit);
+    $("msg").textContent = chain>1 ? `Combo x${chain}! 🔥` : "Sweet! 🍬";
+    await new Promise(r=>setTimeout(r,320));
+    collapse(hit);
+    render();
+    await new Promise(r=>setTimeout(r,180));
+  }
+  if (!hasMove()) { freshBoard(); $("msg").textContent = "No moves left — board shuffled!"; render(); }
+}
+async function tap(i){
+  if (busy || moves<=0) return;
+  if (selected===null) { selected=i; render(); return; }
+  if (selected===i) { selected=null; render(); return; }
+  if (!neighbours(selected,i)) { selected=i; render(); return; }
+  busy = true;
+  const a=selected; selected=null;
+  swap(a,i); render();
+  await new Promise(r=>setTimeout(r,160));
+  if (!findMatches().size) {
+    swap(a,i); render(); $("msg").textContent = "No match — try again!";
+  } else {
+    moves--; await resolve();
+    if (moves<=0) {
+      if (score>best){ best=score; }
+      $("msg").textContent = `Game over! Score ${score} ⭐`;
+      render();
+    } else if (!$("msg").textContent.includes("shuffled")) $("msg").textContent = "Your turn!";
+  }
+  busy = false;
+}
+$("board").addEventListener("click", e=>{
+  const b = e.target.closest("[data-i]");
+  if (b) tap(Number(b.dataset.i));
+});
+function start(){ score=0; moves=20; selected=null; busy=false; freshBoard(); $("msg").textContent="Your turn!"; render(); }
+$("again").addEventListener("click", start);
+start();
+</script>
+</body>
+</html>
