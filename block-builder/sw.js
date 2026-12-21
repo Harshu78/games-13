@@ -1,7 +1,7 @@
 "use strict";
 /* Block Builder service worker. Scope stays ./ (this folder only).
    Saves live in localStorage and are never touched by cache updates. */
-const CACHE = "block-builder-v2.3.0";
+const CACHE = "block-builder-v2.3.2";
 const THREE_URL = "https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js";
 const PRECACHE = [
   "./index.html", /* navigation fallback key; "./" would duplicate it */

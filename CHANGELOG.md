@@ -7,6 +7,12 @@ Version scheme for every game: **vMAJOR.MINOR.PATCH**
 
 ## Block Builder
 
+### v2.3.2 — Layout fit pass (2026-12-21)
+- UI sizing/layout only; gameplay, saves and logic unchanged. Responsive clamp()/dvh sizing, 40–56px tap targets (PLAY 56px), one-row chips.
+- Lobby fits portrait and landscape without scroll; skin preview character fixed (undeclared variable killed the preview loop); version moved to Settings > About (5-tap debug there).
+- Rotate banner only in-game in portrait, once per session, 4s. Compact Backpack grid with select → Move to hotbar; compact Choose World cards; interface size default 85% for new players.
+- layoutAudit() in debug panel. Layout QA gate: 7 screens × 6 viewports = 42/42 PASS in headless Chromium (does not replace a real-phone test).
+
 ### v2.3.1 — Save performance fix (2026-12-21)
 - Tester review (Team Room): removed double JSON serialization on every save; world now serializes once. Save format/world/gameplay unchanged.
 
