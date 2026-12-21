@@ -7,6 +7,12 @@ Version scheme for every game: **vMAJOR.MINOR.PATCH**
 
 ## Block Builder
 
+### v2.3.3 — Visual, camera and aiming polish (2026-12-21)
+- Camera never inside blocks: 0.15 ray steps, 0.3 sphere clearance, near 0.05, shoulder fallback; QA sweep 8,640 samples, 0 inside solid.
+- Night ambient +35% moonlit blue, Night Walkers visible full body; soft time-tinted clouds opacity 0.6 with near fade; AO floor 0.58, shadow bias fixed.
+- Third-person aim from camera centre then eye ray, crosshair and outline agree, no feet targeting. Day toast/HUD single source. Settings/toast overlap fixed. First-person held item 60%.
+- Gameplay, saves and layout unchanged.
+
 ### v2.3.2 — Layout fit pass (2026-12-21)
 - UI sizing/layout only; gameplay, saves and logic unchanged. Responsive clamp()/dvh sizing, 40–56px tap targets (PLAY 56px), one-row chips.
 - Lobby fits portrait and landscape without scroll; skin preview character fixed (undeclared variable killed the preview loop); version moved to Settings > About (5-tap debug there).
