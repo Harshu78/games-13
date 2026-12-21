@@ -7,6 +7,27 @@ Version scheme for every game: **vMAJOR.MINOR.PATCH**
 
 ## Block Builder
 
+### v2.3.0 — Game Lobby, Claymorphism UI, app features (2026-12-21)
+Gameplay and world generation unchanged; old saves/settings load,
+existing save migrates automatically into World Slot 1.
+- New flow: Loading -> Lobby -> Play -> Choose World -> Game,
+  with a Pause screen and Back to Lobby (auto-save).
+- Lobby with rotating skin preview, editable player name, days
+  survived, Backpack / Skins / Settings / How to Play screens.
+- Claymorphism design: soft pastel colours, puffy rounded buttons,
+  soft shadows, compact clay HUD in game.
+- Settings tabs: General (music/sound volume, vibration),
+  Graphics (quality, FPS limit 30/45/60, interface size),
+  Controls (invert look, sensitivity). Saved instantly.
+- Install as app (PWA): manifest, icons, offline play after first
+  load, network-first updates with an "Update ready" toast.
+- Haptics on break/place/damage/craft/UI taps (can be turned off).
+- 3 world slots with rename, delete, export/import backup (.json),
+  auto-save every 30 seconds and on pause/exit.
+- New players get Invert vertical/horizontal look ON by default;
+  existing players keep their exact current behaviour.
+- Clouds are soft white/grey and never go dark at dusk or night.
+
 ### v2.2.0 — Clean premium look (2026-12-21)
 Visual polish only — gameplay, controls, save data and world
 generation unchanged.
