@@ -446,7 +446,7 @@ body.inGame #cross{display:block}
    <button id="questTip" class="clay sumCard f-butter" type="button"><b id="questTipTitle">How to Play</b><span id="questTipSub">Learn the controls in one minute</span></button>
   </div>
  </div>
- <button id="versionText" type="button" aria-label="Version">v2.3.0</button>
+ <button id="versionText" type="button" aria-label="Version">v2.3.1</button>
  <div id="iosHint">iPhone: Share → Add to Home Screen</div>
 </section>
 
@@ -3982,7 +3982,7 @@ function makeMetaEntry(slot,name,world,createdAt,lastPlayed,bytes){
   mode:world.mode==="creative"?"creative":"survival",
   days:Math.max(1,(world.time&&world.time.day)|0||1),
   createdAt:createdAt||Date.now(),lastPlayed:lastPlayed||Date.now(),
-  seed:SEED,gen:GEN_VERSION,edits:edits.size,bytes:bytes||0,gameVersion:"2.3.0"};
+  seed:SEED,gen:GEN_VERSION,edits:edits.size,bytes:bytes||0,gameVersion:"2.3.1"};
 }
 function makeEnvelope(slot,entry,world){
  return{v:4,slot:slot,meta:entry,world:world,checksum:fnv1a(JSON.stringify(world))};}
@@ -4142,9 +4142,8 @@ function saveGame(force){
    const entry=makeMetaEntry(loadedSlot,prev?prev.name:("World "+loadedSlot),world,
      prev?prev.createdAt:Date.now(),Date.now(),0);
    if(prev&&prev.damaged)delete entry.damaged;
-   let raw=JSON.stringify(makeEnvelope(loadedSlot,entry,world));
-   entry.bytes=raw.length;
-   raw=JSON.stringify(makeEnvelope(loadedSlot,entry,world));
+   const raw=JSON.stringify(makeEnvelope(loadedSlot,entry,world));
+   entry.bytes=raw.length; /* stored envelope bytes field may differ by a few digits; meta entry is exact */
    if(raw.length>4500000)toast("This world is very large — storage may fill up. Export a backup.");
    lsSet(slotKey(loadedSlot),raw);
    saveBytes=raw.length;
@@ -4251,7 +4250,7 @@ function exportSlot(slot){
  const raw=lsGet(slotKey(slot));
  if(!raw){toast("That world could not be read for export.");return;}
  let env;try{env=parseEnvelope(raw,slot);}catch(e){toast("That world is damaged and cannot be exported.");return;}
- const out={format:"block-builder-world",formatVersion:1,gameVersion:"2.3.0",
+ const out={format:"block-builder-world",formatVersion:1,gameVersion:"2.3.1",
   exportedAt:Date.now(),
   slot:{name:env.meta.name,mode:env.meta.mode,days:env.meta.days,
    createdAt:env.meta.createdAt,lastPlayed:env.meta.lastPlayed},

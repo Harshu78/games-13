@@ -7,6 +7,9 @@ Version scheme for every game: **vMAJOR.MINOR.PATCH**
 
 ## Block Builder
 
+### v2.3.1 — Save performance fix (2026-12-21)
+- Tester review (Team Room): removed double JSON serialization on every save; world now serializes once. Save format/world/gameplay unchanged.
+
 ### v2.3.0 — Game Lobby, Claymorphism UI, app features (2026-12-21)
 Gameplay and world generation unchanged; old saves/settings load,
 existing save migrates automatically into World Slot 1.
